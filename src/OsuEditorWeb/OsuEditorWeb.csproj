@@ -28,6 +28,8 @@
     <WasmEnableThreads>false</WasmEnableThreads>
     <UseSystemResourceKeys>false</UseSystemResourceKeys>
     <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
+    <!-- Assemblies have the code which got compiled removed from them, and must not end up in a build which interprets them. -->
+    <IntermediateOutputPath Condition="'$(RunAOTCompilation)' == 'true'">$(MSBuildProjectDirectory)/obj/aot/$(Configuration)/</IntermediateOutputPath>
     <!-- Required for AOT. Only .NET's own assemblies are trimmed, as upstream does for iOS: osu! makes much use of reflection. -->
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
@@ -54,10 +56,11 @@
     <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Mania/osu.Game.Rulesets.Mania.csproj" />
   </ItemGroup>
 
-  <!-- Referenced by upstream, but mostly for what only exists on desktop. None are used through reflection, so can safely be cut down. -->
+  <!-- Referenced by upstream, but mostly for what only exists on desktop. Cutting these down is safe as long as they aren't used
+       through reflection. TagLibSharp is (to create its readers), as are ppy.Veldrid and ppy.Veldrid.SPIRV (which are read from JSON). -->
   <ItemGroup>
-    <TrimmableAssembly Include="osuTK;SDL2-CS;SDL3-CS;alsa-sharp;Commons.Music.Midi;FFmpeg.AutoGen;HidSharpCore;TagLibSharp;SixLabors.ImageSharp;SharpCompress" />
-    <TrimmableAssembly Include="ppy.Veldrid;ppy.Veldrid.OpenGLBindings;ppy.Veldrid.MetalBindings;ppy.Veldrid.SPIRV;vk" />
+    <TrimmableAssembly Include="osuTK;SDL2-CS;SDL3-CS;alsa-sharp;Commons.Music.Midi;FFmpeg.AutoGen;HidSharpCore;SixLabors.ImageSharp;SharpCompress" />
+    <TrimmableAssembly Include="ppy.Veldrid.OpenGLBindings;ppy.Veldrid.MetalBindings;vk" />
     <TrimmableAssembly Include="Vortice.D3DCompiler;Vortice.Direct3D11;Vortice.DirectX;Vortice.DXGI;Vortice.Mathematics;SharpGen.Runtime;SharpGen.Runtime.COM" />
     <TrimmableAssembly Include="OpenTabletDriver;OpenTabletDriver.Configurations;OpenTabletDriver.Native;OpenTabletDriver.Plugin" />
     <TrimmableAssembly Include="nunit.framework;nunit.framework.legacy;Sentry;Microsoft.Diagnostics.Runtime;Microsoft.Diagnostics.NETCore.Client" />
@@ -65,6 +68,13 @@
     <TrimmableAssembly Include="Microsoft.AspNetCore.SignalR.Client;Microsoft.AspNetCore.SignalR.Client.Core;Microsoft.AspNetCore.SignalR.Common;Microsoft.AspNetCore.Http.Connections.Client" />
     <TrimmableAssembly Include="Microsoft.AspNetCore.SignalR.Protocols.Json;Microsoft.AspNetCore.SignalR.Protocols.MessagePack;Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson" />
   </ItemGroup>
+
+  <!-- Newtonsoft.Json matches the names of constructor parameters. -->
+  <Target Name="KeepParameterNames" AfterTargets="PrepareForILLink">
+    <ItemGroup>
+      <_TrimmerKeepMetadata Include="parametername" />
+    </ItemGroup>
+  </Target>
 
   <!-- What to compile ahead of time: everything which runs each frame, or works through a lot of data. The rest is interpreted. Compiled
        code is many times larger, and the compiler can't handle some of the libraries. -->

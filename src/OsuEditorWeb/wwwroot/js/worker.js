@@ -102,11 +102,11 @@ async function start({ canvas, audioPort, debug }) {
     filesystem.mount(FS, '/osu');
     importedFiles = new ImportedFiles(FS, '/imported');
 
-    if (debug)
-        Object.assign(self, { FS, runtime, filesystem, resources, host });
-
     const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
     runFrame = exports.OsuEditorWeb.Program.RunFrame;
+
+    if (debug)
+        Object.assign(self, { FS, runtime, filesystem, resources, host, inspect: exports.OsuEditorWeb.Inspection });
 
     await runtime.runMain();
     filesystem.commit();

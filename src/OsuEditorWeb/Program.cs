@@ -30,7 +30,7 @@ namespace OsuEditorWeb
                 GC.KeepAlive(ruleset.Assembly.GetName());
 
             host = new WebGameHost("osu", new HostOptions { FriendlyGameName = OsuGameBase.GAME_NAME });
-            host.Run(new WebOsuGame());
+            host.Run(Inspection.Game = new WebOsuGame());
         }
 
         /// <summary>Called for each frame of the display.</summary>

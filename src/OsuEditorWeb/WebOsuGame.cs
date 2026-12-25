@@ -3,6 +3,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Platform;
 using osu.Framework.Screens;
 using osu.Game;
+using osu.Game.Beatmaps;
 using osu.Game.Configuration;
 using osu.Game.Online;
 using osu.Game.Online.API;
@@ -46,6 +47,9 @@ namespace OsuEditorWeb
             base.LoadComplete();
             WebEditor.UnsavedChanges.BindValueChanged(unsaved => Js.SetUnsavedChanges(unsaved.NewValue), true);
         }
+
+        internal IScreen? CurrentScreen => ScreenStack?.CurrentScreen;
+        internal WorkingBeatmap CurrentBeatmap => Beatmap.Value;
 
         protected override Loader CreateLoader() => new WebLoader();
 
