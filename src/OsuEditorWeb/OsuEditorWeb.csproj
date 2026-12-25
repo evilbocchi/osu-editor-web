@@ -77,10 +77,11 @@
   </Target>
 
   <!-- What to compile ahead of time: everything which runs each frame, or works through a lot of data. The rest is interpreted. Compiled
-       code is many times larger, and the compiler can't handle some of the libraries. -->
+       code is many times larger, and the compiler can't handle some of the libraries (e.g. Microsoft.Toolkit.HighPerformance's
+       MemoryStream<TSource> hits a Mono AOT gsharedvt bug trying to box Span<byte>). -->
   <ItemGroup>
     <CompiledAssembly Include="OsuEditorWeb;osu.Game;osu.Game.Rulesets.Osu;osu.Game.Rulesets.Taiko;osu.Game.Rulesets.Catch;osu.Game.Rulesets.Mania" />
-    <CompiledAssembly Include="osu.Framework;osuTK;Realm;ManagedBass;StbiSharp;SharpCompress;Microsoft.Toolkit.HighPerformance" />
+    <CompiledAssembly Include="osu.Framework;osuTK;Realm;ManagedBass;StbiSharp;SharpCompress" />
     <CompiledAssembly Include="System.Private.CoreLib;System.Collections;System.Collections.Concurrent;System.Collections.Immutable;System.Linq;System.ObjectModel" />
     <CompiledAssembly Include="System.Memory;System.Runtime.InteropServices.JavaScript;System.Security.Cryptography;System.IO.Compression" />
   </ItemGroup>

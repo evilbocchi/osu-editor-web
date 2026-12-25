@@ -1,0 +1,47 @@
+diff --git a/osu.Framework/Platform/GameHost.cs b/osu.Framework/Platform/GameHost.cs
+index 967eef90f724..fb1d7bab19c3 100644
+--- a/osu.Framework/Platform/GameHost.cs
++++ b/osu.Framework/Platform/GameHost.cs
+@@ -590,29 +590,25 @@ protected virtual void Swap()
+         /// Takes a screenshot of the game. The returned <see cref="Image{TPixel}"/> must be disposed by the caller when applicable.
+         /// </summary>
+         /// <returns>The screenshot as an <see cref="Image{TPixel}"/>.</returns>
+-        public async Task<Image<Rgba32>> TakeScreenshotAsync()
++        public Task<Image<Rgba32>> TakeScreenshotAsync()
+         {
+             if (Window == null) throw new InvalidOperationException($"{nameof(Window)} has not been set!");
+ 
+-            using (var completionEvent = new ManualResetEventSlim(false))
+-            {
+-                Image<Rgba32> image = null;
++            var completion = new TaskCompletionSource<Image<Rgba32>>(TaskCreationOptions.RunContinuationsAsynchronously);
+ 
+-                DrawThread.Scheduler.Add(() =>
++            DrawThread.Scheduler.Add(() =>
++            {
++                try
+                 {
+-                    image = Renderer.TakeScreenshot();
+-
+-                    // ReSharper disable once AccessToDisposedClosure
+-                    completionEvent.Set();
+-                });
+-
+-                // this is required as attempting to use a TaskCompletionSource blocks the thread calling SetResult on some configurations.
+-                // ReSharper disable once AccessToDisposedClosure
+-                if (!await Task.Run(() => completionEvent.Wait(5000)).ConfigureAwait(false))
+-                    throw new TimeoutException("Screenshot data did not arrive in a timely fashion");
++                    completion.TrySetResult(Renderer.TakeScreenshot());
++                }
++                catch (Exception e)
++                {
++                    completion.TrySetException(e);
++                }
++            });
+ 
+-                return image;
+-            }
++            return completion.Task;
+         }
+ 
+         public ExecutionState ExecutionState
