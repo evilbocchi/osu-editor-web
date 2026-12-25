@@ -87,6 +87,10 @@ namespace osu.Framework.Threading
         /// <summary>
         /// Background work must not believe that it is on any of the game's threads, even if one of those is waiting for it.
         /// </summary>
+        /// <remarks>
+        /// The audio thread is an exception, as its operations would otherwise be queued, with the likes of <c>Track.Stop</c> then waiting
+        /// for what can only happen once this returns. Upstream does the same for the update thread when it is run without other threads.
+        /// </remarks>
         private readonly ref struct BackgroundContext
         {
             private readonly bool input, update, draw, audio;
@@ -101,6 +105,7 @@ namespace osu.Framework.Threading
                 synchronisationContext = SynchronizationContext.Current;
 
                 ThreadSafety.ResetAllForCurrentThread();
+                ThreadSafety.IsAudioThread = true;
                 SynchronizationContext.SetSynchronizationContext(null);
             }
 
