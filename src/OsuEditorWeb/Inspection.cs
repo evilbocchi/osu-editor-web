@@ -5,6 +5,7 @@ using System.Text.Json;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Graphics.Video;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Browser;
@@ -49,6 +50,7 @@ namespace OsuEditorWeb
                 clock?.TrackLength ?? 0,
                 WebEditor.UnsavedChanges.Value,
                 editor?.ChildrenOfType<EditorScreen>().FirstOrDefault(s => s.State.Value == Visibility.Visible)?.Type.ToString(),
+                Game.ChildrenOfType<Video>().Sum(v => v.FramesProcessed),
             };
 
             return $"[{string.Join(',', values.Select(toJson))}]";

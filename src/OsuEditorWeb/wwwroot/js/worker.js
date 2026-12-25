@@ -6,8 +6,9 @@ import { EventType } from './events.js';
 import { Audio, Host } from './host.js';
 import { Resources } from './resources.js';
 import { AlreadyOpenError, openFiles } from './storage.js';
+import { Videos } from './video.js';
 
-let host, audio, filesystem, importedFiles, resources, runFrame;
+let host, audio, videos, filesystem, importedFiles, resources, runFrame;
 
 const progress = { code: 0, resources: 0 };
 
@@ -59,6 +60,7 @@ function fail(error) {
 async function start({ canvas, audioPort, debug }) {
     host = new Host(canvas);
     audio = new Audio(audioPort);
+    videos = new Videos();
 
     // Fails if another tab has the game open, so there's no point in loading anything before.
     const { persistent, handles } = await openFiles('game', FILES);
@@ -85,12 +87,14 @@ async function start({ canvas, audioPort, debug }) {
 
     host.module = runtime.Module;
     audio.module = runtime;
+    videos.module = runtime;
 
     runtime.setModuleImports('osu-web', {
         window: host.window,
         clipboard: host.clipboard,
         files: host.files,
         audio: audio.imports,
+        video: videos.imports,
         resources: resources.imports,
         game: {
             setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),

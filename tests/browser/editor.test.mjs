@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { Session, archives } from './session.mjs';
+import { Session, archives, root } from './session.mjs';
 
 const song = join(archives, '241526 Soleily - Renatus.osz');
 let game, failed = false;
@@ -179,6 +179,13 @@ step('makes a beatmap from scratch', async () => {
     await game.chooseFile(() => game.click('Click to select a track'), join(archives, '../Samples/test-sample.mp3'));
     await game.waitFor(s => Math.round(s.length / 100) === 29);
     assert.ok((await game.beatmapFiles()).some(osu => field(osu, 'AudioFilename') === 'audio.mp3' && section(osu, 'HitObjects').length === 0));
+});
+
+step('plays a background video', async () => {
+    await game.chooseFile(() => game.click('Click to select a video'), join(root, 'upstream/osu-framework/osu.Framework.Tests/Resources/Videos/h264.mp4'));
+    const first = await game.waitFor(s => s.videoFrames > 10);
+    await game.page.waitForTimeout(1500);
+    assert.ok((await game.state()).videoFrames > first.videoFrames + 10);
 });
 
 step('has not contacted any server but its own', () => {

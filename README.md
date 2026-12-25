@@ -16,7 +16,8 @@ functionality.
 
 Browser storage is lost when clearing site data, so export what matters to you every now and then. Private windows don't keep anything.
 
-Differences to desktop: background videos aren't shown, and there's no uploading. The browser keeps some shortcuts for itself (such as
+Differences to desktop: background videos have to be MP4, MOV, FLV or AVI with a codec the browser can decode (H.264 works everywhere),
+and there's no uploading. The browser keeps some shortcuts for itself (such as
 <kbd>Ctrl</kbd>+<kbd>W</kbd>) unless in fullscreen (<kbd>F11</kbd>) using Chrome or Edge.
 
 A recent version of Chrome, Edge, Firefox or Safari is needed, and only one tab can have it open at a time.

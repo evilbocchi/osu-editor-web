@@ -10,5 +10,6 @@
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <Compile Include="../../web/Shared/MD5.cs" />
+    <Compile Include="../../web/osu.Framework/Graphics/Video/VideoTrack.cs;../../web/osu.Framework/Graphics/Video/Mp4.cs;../../web/osu.Framework/Graphics/Video/Flv.cs;../../web/osu.Framework/Graphics/Video/Avi.cs" />
   </ItemGroup>
 </Project>

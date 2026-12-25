@@ -56,8 +56,8 @@ export class Session {
 
     async state() {
         const values = await this.#worker?.evaluate(() => self.inspect && [...JSON.parse(self.inspect.Describe()), performance.now()]);
-        const [screen, title, difficulty, ruleset, beatmapSets, objects, time, running, length, unsaved, tab, now] = values?.length > 1 ? values : [];
-        return { screen, title, difficulty, ruleset, beatmapSets, objects, time, running, length, unsaved, tab, now };
+        const [screen, title, difficulty, ruleset, beatmapSets, objects, time, running, length, unsaved, tab, videoFrames, now] = values?.length > 1 ? values : [];
+        return { screen, title, difficulty, ruleset, beatmapSets, objects, time, running, length, unsaved, tab, videoFrames, now };
     }
 
     /** Waits for the state of the game to match. */
