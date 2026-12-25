@@ -58,6 +58,9 @@ const output = join(root, 'build', aot ? 'publish-aot' : 'publish');
 
 step(`Compiling${aot ? ' ahead of time (this takes a while)' : ''}`, () => {
     rmSync(output, { recursive: true, force: true });
+    // The SDK only converts assemblies newer than the last result, but libraries keep the date at which they were published, so it would
+    // use the wrong one after changing their version or what gets trimmed.
+    rmSync(join(app, aot ? 'obj/aot/Release/webcil' : 'obj/Release/net10.0/webcil'), { recursive: true, force: true });
     dotnet('publish', app, '-c', 'Release', '-o', output, `-p:RunAOTCompilation=${aot}`, '-v', 'q');
 });
 

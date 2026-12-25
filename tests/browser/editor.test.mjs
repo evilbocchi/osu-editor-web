@@ -74,9 +74,11 @@ step('plays the song in time', async () => {
 });
 
 step('places a hit circle, and undoes and redoes it', async () => {
-    await game.press('Home');
-    for (let i = 0; i < 6; i++)
-        await game.press('ArrowRight');
+    await game.press('z');
+    await game.waitFor(s => Math.round(s.time) === 956); // where the first object is
+    await game.press('ArrowRight');
+    await game.press('ArrowRight');
+    await game.waitFor(s => Math.round(s.time) === 1121);
     await game.press('2');
     await game.clickAt(900, 250);
     await game.waitFor(s => s.objects === 279 && s.unsaved);
