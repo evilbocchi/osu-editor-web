@@ -119,9 +119,31 @@ function save() {
     }
 }
 
+const projects = { osu: 'osu.Game', 'osu-framework': 'osu.Framework' };
+
+// Files in web/<project>/Replacements stand in for upstream's, so nothing would otherwise tell that the original has changed.
+function reportReplaced(name, oldTag) {
+    const project = projects[name], directory = join(root, 'web', project, 'Replacements');
+    const files = existsSync(directory) ? readdirSync(directory, { recursive: true }).filter(f => f.endsWith('.cs')).map(f => `${project}/${f.replaceAll('\\', '/')}`) : [];
+    const changed = [];
+
+    for (const file of files) {
+        if (!existsSync(join(repoDir(name), file)))
+            changed.push(`  REMOVED  ${name}/${file}: its replacement in web/ is now an additional file. Find out where upstream moved it.`);
+        else if (oldTag !== pins[name].tag && git(repoDir(name), ['diff', '--name-only', oldTag, pins[name].tag, '--', file]).trim())
+            changed.push(`  changed  ${name}/${file}: git -C upstream/${name} diff ${oldTag} ${pins[name].tag} -- ${file}`);
+    }
+
+    return changed;
+}
+
 function update(requested) {
+    const previous = Object.fromEntries(Object.entries(pins).map(([name, { tag }]) => [name, tag]));
+
     for (const name of Object.keys(pins)) {
-        if (existsSync(join(repoDir(name), '.git')) && !isPristineOrPatched(name)) {
+        if (!existsSync(join(repoDir(name), '.git')))
+            checkout(name);
+        else if (!isPristineOrPatched(name)) {
             console.error(`upstream/${name} has unsaved edits. Run "save" first.`);
             process.exit(1);
         }
@@ -145,6 +167,15 @@ function update(requested) {
     pins['osu-framework'].tag = frameworkTag;
 
     writeFileSync(pinsPath, JSON.stringify(pins, null, 2) + '\n');
+    git(repoDir('osu-framework'), ['fetch', '-q', '--depth', '1', 'origin', `refs/tags/${frameworkTag}:refs/tags/${frameworkTag}`, '--force']);
+
+    const changed = Object.entries(previous).flatMap(([name, oldTag]) => {
+        checkout(name, { discard: true });
+        return reportReplaced(name, oldTag);
+    });
+    if (changed.length)
+        console.log(`\nUpstream has changed files which are replaced as a whole in web/. See whether the replacements should follow:\n${changed.join('\n')}\n`);
+
     sync({ discard: true });
     console.log('\nAll patches applied. Next: npm run build && npm test');
 }

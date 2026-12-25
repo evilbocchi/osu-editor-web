@@ -22,6 +22,7 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Upstream uses the formatting conventions of whatever language is chosen while running. -->
     <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
     <!-- Translations are part of the resource pack instead. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <WasmEnableThreads>false</WasmEnableThreads>
