@@ -7,7 +7,7 @@ const SCALE = 1 / 32768;
 const ENDED = 1, LOOPED = 2;
 
 // Time stretching, in seconds. Similar to what osu! configures BASS to use.
-const SEQUENCE = 0.030, OVERLAP = 0.004, SEARCH = 0.015;
+const SEQUENCE = 0.030, OVERLAP = 0.004, SEARCH = 0.010;
 
 class Voice {
     constructor(id, sound, frequency) {
@@ -105,11 +105,16 @@ class Voice {
         }
     }
 
-    // Changes tempo but not pitch by overlapping short segments (WSOLA). Each is centred around the position which would be playing if
+    // Changes tempo but not pitch by overlapping short segments (WSOLA). Each is placed according to the position which would be playing if
     // there was no such processing, then shifted by as little as it takes to line up with the previous one.
+    //
+    // Mappers slow songs down to hear whether objects are on time, so where segments are placed matters: when slowed down, they overlap in
+    // what they play, meaning that a beat is first heard in the earliest one to reach it, at its very end. The placement is
+    // such that beats are heard exactly on time on average (and never off by more than segment length * (1 - tempo) / 2, plus the shift).
     #renderStretched(left, right, start, count, second) {
-        const step = this.step;
+        const step = this.step, tempo = this.tempo;
         const length = Math.round(SEQUENCE * sampleRate), overlap = Math.round(OVERLAP * sampleRate);
+        const lead = tempo < 1 ? (length * (1 - tempo / 2) + overlap / 2) * (tempo - 1) : length / 2 * (tempo - 1);
         let state = this.stretch;
 
         if (!state) {
@@ -120,7 +125,7 @@ class Voice {
         for (let i = 0; i < count; i++) {
             if (state.offset >= length) {
                 const continued = state.read + state.offset * step;
-                const nominal = this.position + i * step * this.tempo + (length / 2) * step * (this.tempo - 1);
+                const nominal = this.position + (i * tempo + lead) * step;
                 state.previous = continued;
                 state.read = this.#findMatch(continued, nominal, overlap);
                 state.offset = 0;
@@ -166,17 +171,20 @@ class Voice {
             return sum / Math.sqrt(energy) * (1 - 0.2 * distance * distance * Math.sign(sum));
         };
 
-        let best = 0, bestScore = -Infinity;
-        for (let offset = -range; offset <= range; offset += 6) {
-            const score = correlate(offset, 3);
-            if (score > bestScore) {
-                bestScore = score;
-                best = offset;
+        // Starts from the nominal position, so that it is kept to unless there is something better (in silence, everything matches equally).
+        let best = 0, bestScore = correlate(0, 3);
+        for (let distance = 6; distance <= range; distance += 6) {
+            for (const offset of [distance, -distance]) {
+                const score = correlate(offset, 3);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = offset;
+                }
             }
         }
 
-        bestScore = -Infinity;
         const coarse = best;
+        bestScore = correlate(coarse, 1);
         for (let offset = coarse - 5; offset <= coarse + 5; offset++) {
             const score = correlate(offset, 1);
             if (score > bestScore) {

@@ -27,7 +27,10 @@
     <WasmEnableThreads>false</WasmEnableThreads>
     <UseSystemResourceKeys>false</UseSystemResourceKeys>
     <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
-    <PublishTrimmed>false</PublishTrimmed>
+    <!-- Required for AOT. Only .NET's own assemblies are trimmed, as upstream does for iOS: osu! makes much use of reflection. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <CompressionEnabled>false</CompressionEnabled>
     <DebugType>none</DebugType>
     <WasmEmitSymbolMap>true</WasmEmitSymbolMap>
