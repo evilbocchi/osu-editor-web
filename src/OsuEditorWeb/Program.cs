@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices.JavaScript;
 using osu.Framework;
 using osu.Framework.IO.Stores;
@@ -36,5 +38,15 @@ namespace OsuEditorWeb
         /// <summary>Called for each frame of the display.</summary>
         [JSExport]
         internal static void RunFrame() => host!.RunFrame();
+
+        /// <summary>Decompresses a gzip-encoded resource part when fetched synchronously on demand.</summary>
+        [JSExport]
+        internal static byte[] Decompress(byte[] compressed)
+        {
+            using var output = new MemoryStream();
+            using (var gzip = new GZipStream(new MemoryStream(compressed), CompressionMode.Decompress))
+                gzip.CopyTo(output);
+            return output.ToArray();
+        }
     }
 }

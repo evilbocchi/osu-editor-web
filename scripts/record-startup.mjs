@@ -25,6 +25,7 @@ try {
     await session.close();
 }
 
-writeFileSync(join(import.meta.dirname, '../tools/Packager/startup.txt'), [...names].map(name => `${name}\n`).join(''));
-console.log(`${names.size} files are needed to get to the editor.`);
+const filtered = [...names].filter(name => !name.startsWith('osu.Game.Resources.Textures.Menu.menu-background-'));
+writeFileSync(join(import.meta.dirname, '../tools/Packager/startup.txt'), filtered.map(name => `${name}\n`).join(''));
+console.log(`${filtered.length} files are needed to get to the editor.`);
 process.exit(0);

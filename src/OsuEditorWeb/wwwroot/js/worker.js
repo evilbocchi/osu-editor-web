@@ -104,6 +104,7 @@ async function start({ canvas, audioPort, debug }) {
 
     const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
     runFrame = exports.OsuEditorWeb.Program.RunFrame;
+    resources.decompress = exports.OsuEditorWeb.Program.Decompress;
 
     if (debug)
         Object.assign(self, { FS, runtime, filesystem, resources, host, inspect: exports.OsuEditorWeb.Inspection });

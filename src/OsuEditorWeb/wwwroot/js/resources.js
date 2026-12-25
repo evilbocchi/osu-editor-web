@@ -75,7 +75,8 @@ export class Resources {
                 const response = await fetch(this.#url(part));
                 if (!response.ok)
                     throw new Error(`${response.status} ${response.statusText}`);
-                this.#store(part, new Uint8Array(await response.arrayBuffer()));
+                const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+                this.#store(part, new Uint8Array(await new Response(stream).arrayBuffer()));
             } catch (error) {
                 if (attempt === 5)
                     throw new Error('Could not download resources.', { cause: error });
@@ -113,7 +114,7 @@ export class Resources {
         request.send();
         if (request.status !== 200)
             throw new Error(`Could not download resources (${request.status}).`);
-        this.#store(part, new Uint8Array(request.response));
+        this.#store(part, this.decompress(new Uint8Array(request.response)));
     }
 
     /** Names of everything accessed so far, from which tools/Packager/startup.txt is made. */

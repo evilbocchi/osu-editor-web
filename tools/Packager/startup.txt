@@ -133,7 +133,6 @@ osu.Game.Resources.Samples.Menu.reappear-swoosh.wav
 osu.Game.Resources.Fonts.Torus_Alternate.Torus-Alternate-SemiBold_0.png
 osu.Game.Resources.Textures.Icons.chat.png
 osu.Game.Resources.Samples.UI.settings-pop-in.wav
-osu.Game.Resources.Textures.Menu.menu-background-5.jpg
 osu.Game.Resources.Textures.Icons.changelog-b.png
 osu.Game.Resources.Samples.UI.check-on.wav
 osu.Game.Resources.Samples.UI.check-off.wav

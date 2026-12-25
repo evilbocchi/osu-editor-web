@@ -8,13 +8,14 @@
 //
 // Files are ordered such that those needed to start the game come first.
 
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Mono.Cecil;
 using osu.Framework.Graphics.Web;
 using osu.Framework.IO.Stores;
 
-const int part_size = 4 << 20;
+const int part_size = 2 << 20;
 
 string input = args[0];
 string[] startup = File.ReadAllLines(args[1]);
@@ -72,7 +73,12 @@ using (var assembly = AssemblyDefinition.ReadAssembly(assemblyPath))
             files.Add(resource.Name, resource.GetResourceData());
     }
 
-    assembly.Write(Path.Combine(output, "osu.Game.Resources.dll"));
+    string outputAssembly = Path.Combine(output, "osu.Game.Resources.dll");
+    using var assemblyBytes = new MemoryStream();
+    assembly.Write(assemblyBytes);
+    byte[] newBytes = assemblyBytes.ToArray();
+    if (!File.Exists(outputAssembly) || !File.ReadAllBytes(outputAssembly).AsSpan().SequenceEqual(newBytes))
+        File.WriteAllBytes(outputAssembly, newBytes);
 }
 
 var order = startup.Where(n => n.Length > 0).Distinct().Select((name, index) => (name, index)).ToDictionary(x => x.name, x => x.index);
@@ -81,6 +87,7 @@ var sorted = files.OrderBy(f => order.GetValueOrDefault(f.Key, int.MaxValue)).Th
 long startupSize = 0, position = 0;
 var index = new Dictionary<string, long[]>();
 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+hash.AppendData(BitConverter.GetBytes(part_size));
 
 foreach (var (name, data) in sorted)
 {
@@ -92,14 +99,27 @@ foreach (var (name, data) in sorted)
 }
 
 string id = Convert.ToHexStringLower(hash.GetHashAndReset())[..12];
+long compressedTotal = 0, compressedStartup = 0;
+int startupParts = (int)((startupSize + part_size - 1) / part_size);
 
 using (var combined = new MemoryStream((int)position))
 {
     foreach (var (_, data) in sorted)
         combined.Write(data);
+
     for (int i = 0; i * (long)part_size < position; i++)
-        File.WriteAllBytes(Path.Combine(partsDirectory, $"{id}.{i}"), combined.GetBuffer().AsSpan(i * part_size, (int)Math.Min(part_size, position - i * (long)part_size)));
+    {
+        int length = (int)Math.Min(part_size, position - i * (long)part_size);
+        using var compressed = new MemoryStream();
+        using (var gzip = new GZipStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+            gzip.Write(combined.GetBuffer(), i * part_size, length);
+        byte[] part = compressed.ToArray();
+        File.WriteAllBytes(Path.Combine(partsDirectory, $"{id}.{i}"), part);
+        compressedTotal += part.Length;
+        if (i < startupParts)
+            compressedStartup += part.Length;
+    }
 }
 
 File.WriteAllText(Path.Combine(partsDirectory, "index.json"), JsonSerializer.Serialize(new { id, partSize = part_size, size = position, startupSize, files = index }));
-Console.WriteLine($"Packed {files.Count} files, {position / 1e6:F1} MB, of which {startupSize / 1e6:F1} MB are needed to start.");
+Console.WriteLine($"Packed {files.Count} files, {position / 1e6:F1} MB ({compressedTotal / 1e6:F1} MB compressed), of which {startupSize / 1e6:F1} MB ({compressedStartup / 1e6:F1} MB compressed) are needed to start.");
