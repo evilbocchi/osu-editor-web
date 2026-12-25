@@ -1,4 +1,4 @@
-// Usage: RealmWeaver <assembly> <path to Realm.dll>
+// Usage: RealmWeaver <assembly> <file listing the paths of referenced assemblies>
 //
 // Models are written as if they were plain classes. Realm .NET rewrites their properties after compilation to access the database, and this does the same for
 // the replacement in shims/Realm:
@@ -15,8 +15,9 @@ using Mono.Cecil.Rocks;
 string path = Path.GetFullPath(args[0]);
 bool hasSymbols = File.Exists(Path.ChangeExtension(path, ".pdb"));
 
-using var realm = AssemblyDefinition.ReadAssembly(args[1]);
-using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true, ReadSymbols = hasSymbols });
+var resolver = new ReferenceResolver(File.ReadAllLines(args[1]));
+var realm = resolver.Resolve("Realm");
+using var assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true, ReadSymbols = hasSymbols, AssemblyResolver = resolver });
 var module = assembly.MainModule;
 
 if (assembly.CustomAttributes.Any(a => a.AttributeType.Name == "WovenModelAttribute"))
@@ -41,7 +42,13 @@ foreach (var type in module.GetAllTypes().Where(t => t.BaseType?.FullName is "Re
 if (count == 0)
     throw new InvalidOperationException($"{path} doesn't contain any models.");
 
-assembly.Write(path, new WriterParameters { WriteSymbols = hasSymbols });
+// Written elsewhere first, as an incomplete assembly would otherwise be left behind upon failure.
+string temporary = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(path)!, "woven")).FullName;
+string output = Path.Combine(temporary, Path.GetFileName(path));
+assembly.Write(output, new WriterParameters { WriteSymbols = hasSymbols });
+foreach (string file in Directory.GetFiles(temporary))
+    File.Move(file, Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileName(file)), true);
+Directory.Delete(temporary);
 Console.WriteLine($"Processed {count} models in {Path.GetFileName(path)}");
 return 0;
 
@@ -174,3 +181,30 @@ ILProcessor replaceBody(MethodDefinition method)
 GenericInstanceMethod instantiate(MethodReference method, TypeReference argument) => new(method) { GenericArguments = { argument } };
 
 static bool has(PropertyDefinition property, string attribute) => property.CustomAttributes.Any(a => a.AttributeType.Name == attribute);
+
+internal sealed class ReferenceResolver(string[] references) : IAssemblyResolver
+{
+    private readonly Dictionary<string, string> paths = references.Where(r => r.Length > 0).DistinctBy(Path.GetFileNameWithoutExtension).ToDictionary(r => Path.GetFileNameWithoutExtension(r)!);
+    private readonly Dictionary<string, AssemblyDefinition> loaded = new();
+
+    public AssemblyDefinition Resolve(string name)
+    {
+        if (!loaded.TryGetValue(name, out var assembly))
+        {
+            if (!paths.TryGetValue(name, out string? path))
+                throw new FileNotFoundException($"{name} is not referenced.");
+            loaded[name] = assembly = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { AssemblyResolver = this });
+        }
+
+        return assembly;
+    }
+
+    public AssemblyDefinition Resolve(AssemblyNameReference name) => Resolve(name.Name);
+    public AssemblyDefinition Resolve(AssemblyNameReference name, ReaderParameters parameters) => Resolve(name.Name);
+
+    public void Dispose()
+    {
+        foreach (var assembly in loaded.Values)
+            assembly.Dispose();
+    }
+}

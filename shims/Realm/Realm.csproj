@@ -14,4 +14,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Realm.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Realms.Exceptions" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,24 @@
+diff --git a/osu.Framework/RuntimeInfo.cs b/osu.Framework/RuntimeInfo.cs
+index 778a34c5497b..8c3a64283883 100644
+--- a/osu.Framework/RuntimeInfo.cs
++++ b/osu.Framework/RuntimeInfo.cs
+@@ -59,6 +59,9 @@ static RuntimeInfo()
+             if (OperatingSystem.IsLinux())
+                 OS = OS == 0 ? Platform.Linux : throw new InvalidOperationException($"Tried to set OS Platform to {nameof(Platform.Linux)}, but is already {Enum.GetName(OS)}");
+ 
++            if (OperatingSystem.IsBrowser())
++                OS = Platform.Web;
++
+             if (OS == 0)
+                 throw new PlatformNotSupportedException("Operating system could not be detected correctly.");
+         }
+@@ -71,7 +74,8 @@ public enum Platform
+             Linux = 2,
+             macOS = 3,
+             iOS = 4,
+-            Android = 5
++            Android = 5,
++            Web = 6
+         }
+     }
+ }

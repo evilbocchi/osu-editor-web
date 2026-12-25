@@ -67,10 +67,8 @@
           Condition="'$(WeaveModels)' == 'true'"
           Inputs="@(IntermediateAssembly)"
           Outputs="$(IntermediateOutputPath)realm-weave.stamp">
-    <ItemGroup>
-      <_RealmReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'Realm'" />
-    </ItemGroup>
-    <Exec Command="dotnet &quot;$(OsuWebRoot)tools/RealmWeaver/bin/$(Configuration)/net10.0/RealmWeaver.dll&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;@(_RealmReference)&quot;" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)realm-weave.references" Lines="@(ReferencePath)" Overwrite="true" />
+    <Exec Command="dotnet &quot;$(OsuWebRoot)tools/RealmWeaver/bin/$(Configuration)/net10.0/RealmWeaver.dll&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;$(IntermediateOutputPath)realm-weave.references&quot;" />
     <Touch Files="$(IntermediateOutputPath)realm-weave.stamp" AlwaysCreate="true" />
   </Target>
 </Project>

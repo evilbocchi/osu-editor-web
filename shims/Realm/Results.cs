@@ -421,9 +421,9 @@ public static class CollectionExtensions
     public static IDisposable SubscribeForNotifications<T>(this IList<T> list, NotificationCallbackDelegate<T> callback, KeyPathsCollection? keyPathCollection = null)
         => list.AsRealmCollection().SubscribeForNotifications(callback, keyPathCollection);
 
-    public static IQueryable<T> Filter<T>(this IQueryable<T> query, string predicate, params object?[] arguments)
+    public static IQueryable<T> Filter<T>(this IQueryable<T> query, string predicate, params QueryArgument[] arguments)
         => query is Results<T> results
-            ? new Results<T>(new FilterSource<T>(results, FilterParser.Parse(predicate, arguments)))
+            ? new Results<T>(new FilterSource<T>(results, FilterParser.Parse(predicate, arguments.Select(a => a.Value).ToArray())))
             : throw new ArgumentException("Not a query of a database.", nameof(query));
 
     /// <summary>Moves an item within a list.</summary>
@@ -433,4 +433,39 @@ public static class CollectionExtensions
         list.RemoveAt(from);
         list.Insert(to, item);
     }
+}
+
+/// <summary>A value which can be passed to <see cref="CollectionExtensions.Filter{T}"/>.</summary>
+public readonly struct QueryArgument
+{
+    internal object? Value { get; }
+
+    private QueryArgument(object? value)
+    {
+        Value = value;
+    }
+
+    public static implicit operator QueryArgument(bool value) => new(value);
+    public static implicit operator QueryArgument(bool? value) => new(value);
+    public static implicit operator QueryArgument(byte value) => new(value);
+    public static implicit operator QueryArgument(byte? value) => new(value);
+    public static implicit operator QueryArgument(short value) => new(value);
+    public static implicit operator QueryArgument(short? value) => new(value);
+    public static implicit operator QueryArgument(int value) => new(value);
+    public static implicit operator QueryArgument(int? value) => new(value);
+    public static implicit operator QueryArgument(long value) => new(value);
+    public static implicit operator QueryArgument(long? value) => new(value);
+    public static implicit operator QueryArgument(float value) => new(value);
+    public static implicit operator QueryArgument(float? value) => new(value);
+    public static implicit operator QueryArgument(double value) => new(value);
+    public static implicit operator QueryArgument(double? value) => new(value);
+    public static implicit operator QueryArgument(decimal value) => new(value);
+    public static implicit operator QueryArgument(decimal? value) => new(value);
+    public static implicit operator QueryArgument(string? value) => new(value);
+    public static implicit operator QueryArgument(byte[]? value) => new(value);
+    public static implicit operator QueryArgument(Guid value) => new(value);
+    public static implicit operator QueryArgument(Guid? value) => new(value);
+    public static implicit operator QueryArgument(DateTimeOffset value) => new(value);
+    public static implicit operator QueryArgument(DateTimeOffset? value) => new(value);
+    public static implicit operator QueryArgument(RealmObjectBase? value) => new(value);
 }

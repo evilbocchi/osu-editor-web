@@ -14,6 +14,9 @@ namespace System.Threading
             IsSet = initialState;
         }
 
+        /// <summary>Only used by the desktop client's IPC server.</summary>
+        public WaitHandle WaitHandle => throw new PlatformNotSupportedException();
+
         public void Set() => IsSet = true;
         public void Reset() => IsSet = false;
 

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Linq.Expressions;
 using NUnit.Framework;
 using Realms;
+using Realms.Exceptions;
 using RealmInstance = Realms.Realm;
 
 namespace Realm.Tests;
