@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>OsuEditorWeb</AssemblyName>
+    <RootNamespace>OsuEditorWeb</RootNamespace>
+    <NoWarn>$(NoWarn);CS0436;CA1416;NU1603;NU1608;NU1701;NU1901;NU1902;NU1903;NU1904;NU1510;WASM0001;IL2026;IL2104;IL3053</NoWarn>
+
+    <!-- osu! displays the version of its entry assembly, and enables development features if there is none. -->
+    <_Pins>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../upstream.json'))</_Pins>
+    <OsuVersion>$([System.Text.RegularExpressions.Regex]::Match($(_Pins), '"tag": "(\d+\.\d+\.\d+)-lazer"').Groups[1].Value)</OsuVersion>
+    <Version>$(OsuVersion)</Version>
+
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmInitialHeapSize>268435456</WasmInitialHeapSize>
+    <EmccMaximumHeapSize>4294901760</EmccMaximumHeapSize>
+    <EmccExtraLDFlags>-lGL -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2 -sSTACK_SIZE=5242880</EmccExtraLDFlags>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Upstream uses the formatting conventions of whatever language is chosen while running. -->
+    <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+    <!-- Translations are part of the resource pack instead. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <WasmEnableThreads>false</WasmEnableThreads>
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
+    <PublishTrimmed>false</PublishTrimmed>
+    <CompressionEnabled>false</CompressionEnabled>
+    <DebugType>none</DebugType>
+    <WasmEmitSymbolMap>true</WasmEmitSymbolMap>
+    <AssetsDirectory>$(MSBuildThisFileDirectory)../../build/assets/</AssetsDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmccExportedRuntimeMethod Include="FS" />
+    <EmccExportedRuntimeMethod Include="GL" />
+    <NativeFileReference Include="../../native/bassweb.c" />
+    <NativeFileReference Include="../../native/stbi.c" />
+    <NativeFileReference Include="../../native/gl.c" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../upstream/osu/osu.Game/osu.Game.csproj" />
+    <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Osu/osu.Game.Rulesets.Osu.csproj" />
+    <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Taiko/osu.Game.Rulesets.Taiko.csproj" />
+    <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Catch/osu.Game.Rulesets.Catch.csproj" />
+    <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Mania/osu.Game.Rulesets.Mania.csproj" />
+  </ItemGroup>
+
+  <!-- Swaps the resource assembly for the one which tools/Packager has taken all files out of. -->
+  <Target Name="UsePackagedResources" AfterTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AssetsDirectory)osu.Game.Resources.dll')" Text="Resources have not been packaged. Build using 'npm run build'." />
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'osu.Game.Resources.dll'" />
+      <ReferenceCopyLocalPaths Include="$(AssetsDirectory)osu.Game.Resources.dll" />
+    </ItemGroup>
+  </Target>
+</Project>

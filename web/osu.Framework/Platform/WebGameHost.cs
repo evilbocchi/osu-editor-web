@@ -5,6 +5,7 @@ using System.Linq;
 using ManagedBass;
 using osu.Framework.Configuration;
 using osu.Framework.Graphics.OpenGL;
+using osu.Framework.Graphics.Web;
 using osu.Framework.Input;
 using osu.Framework.Input.Handlers;
 using osu.Framework.Input.Handlers.Joystick;
@@ -58,6 +59,12 @@ namespace osu.Framework.Platform.Web
             double interval = 1000 / Math.Clamp(webWindow?.CurrentDisplayMode.Value.RefreshRate ?? 60, 30, 240);
             double remaining = interval - frame_reserve - (Js.Now() - start);
             BackgroundWork.Run(Math.Max(minimum_background_time, remaining));
+        }
+
+        protected override void SetupForRun()
+        {
+            base.SetupForRun();
+            CacheStorage = new WebCacheStorage(CacheStorage.GetFullPath(string.Empty));
         }
 
         protected override IWindow CreateWindow(GraphicsSurfaceType preferredSurface) => webWindow = new WebWindow();

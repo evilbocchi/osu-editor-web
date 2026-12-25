@@ -1,0 +1,144 @@
+// Runs the game. Everything here is kept off the page's main thread, as only workers get synchronous access to stored files.
+
+import { dotnet } from '../_framework/dotnet.js';
+import { FILES, ImportedFiles, PersistentFileSystem } from './filesystem.js';
+import { EventType } from './events.js';
+import { Audio, Host } from './host.js';
+import { Resources } from './resources.js';
+import { AlreadyOpenError, openFiles } from './storage.js';
+
+let host, audio, filesystem, importedFiles, resources, runFrame;
+
+const progress = { code: 0, resources: 0 };
+
+function reportProgress() {
+    postMessage({ type: 'progress', value: progress.code * 0.7 + progress.resources * 0.3 });
+}
+
+self.onmessage = async ({ data }) => {
+    switch (data.type) {
+        case 'start':
+            try {
+                await start(data);
+            } catch (error) {
+                fail(error);
+            }
+            break;
+
+        case 'event':
+            host.push(data.event, data.values, data.text);
+            break;
+
+        case 'audioTime':
+            audio.synchronise(data);
+            break;
+
+        case 'file': {
+            const path = importedFiles.add(data.file, data.name);
+            host.push(data.request ? EventType.FilePicked : EventType.FileDropped, [data.request], path);
+            break;
+        }
+
+        case 'pastedImage':
+            host.push(EventType.ClipboardImage, [], importedFiles.add(data.blob, 'pasted.png'));
+            break;
+
+        case 'hidden':
+            filesystem?.flush();
+            break;
+    }
+};
+
+function fail(error) {
+    console.error(error);
+    postMessage(error instanceof AlreadyOpenError
+        ? { type: 'alreadyOpen' }
+        : { type: 'crash', message: `${error?.message ?? error}`, stack: `${error?.stack ?? ''}` });
+}
+
+async function start({ canvas, audioPort, debug }) {
+    host = new Host(canvas);
+    audio = new Audio(audioPort);
+
+    // Fails if another tab has the game open, so there's no point in loading anything before.
+    const { persistent, handles } = await openFiles('game', FILES);
+    filesystem = new PersistentFileSystem(handles);
+    postMessage({ type: 'storage', persistent });
+
+    const loadResources = async () => {
+        resources = await Resources.open(new URL('../resources/', import.meta.url).href);
+        await resources.downloadEssential(value => {
+            progress.resources = value;
+            reportProgress();
+        });
+    };
+
+    const [runtime] = await Promise.all([
+        dotnet.withModuleConfig({
+            onDownloadResourceProgress: (loaded, total) => {
+                progress.code = total > 0 ? loaded / total : 0;
+                reportProgress();
+            },
+        }).create(),
+        loadResources(),
+    ]);
+
+    host.module = runtime.Module;
+    audio.module = runtime;
+
+    runtime.setModuleImports('osu-web', {
+        window: host.window,
+        clipboard: host.clipboard,
+        files: host.files,
+        audio: audio.imports,
+        resources: resources.imports,
+        game: {
+            setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),
+        },
+    });
+
+    const FS = runtime.Module.FS;
+    filesystem.mount(FS, '/osu');
+    importedFiles = new ImportedFiles(FS, '/imported');
+
+    if (debug)
+        Object.assign(self, { FS, runtime, filesystem, resources, host });
+
+    const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
+    runFrame = exports.OsuEditorWeb.Program.RunFrame;
+
+    await runtime.runMain();
+    filesystem.commit();
+
+    postMessage({ type: 'started' });
+    scheduleFrame();
+
+    setInterval(() => filesystem.flush(), 5000);
+    resources.downloadRemaining().catch(error => console.warn(error));
+}
+
+let frameRequest = 0, frameTimeout = 0, frames = 0;
+
+function scheduleFrame() {
+    // Animation frames stop while the tab is in the background, but ongoing work such as imports should still complete.
+    frameRequest = requestAnimationFrame(frame);
+    frameTimeout = setTimeout(frame, 500);
+}
+
+function frame() {
+    cancelAnimationFrame(frameRequest);
+    clearTimeout(frameTimeout);
+
+    try {
+        runFrame();
+        filesystem.commit();
+    } catch (error) {
+        fail(error);
+        return;
+    }
+
+    if (++frames === 2)
+        postMessage({ type: 'visible' });
+
+    scheduleFrame();
+}

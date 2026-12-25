@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>osu! editor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="The osu!lazer beatmap editor, running in your browser.">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preload" href="resources/index.json" as="fetch" crossorigin>
+    <script type="module" src="js/main.js"></script>
+</head>
+<body>
+    <canvas id="game"></canvas>
+    <input id="text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Text input">
+    <input id="files" type="file" multiple hidden>
+    <main id="splash">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="track" cx="50" cy="50" r="46" pathLength="1"/>
+            <circle class="progress" cx="50" cy="50" r="46" pathLength="1"/>
+        </svg>
+        <h1>osu! editor</h1>
+        <p id="status" role="status">Loading</p>
+        <pre id="details" hidden></pre>
+        <button id="action" hidden></button>
+    </main>
+    <div id="notice" role="alert" hidden></div>
+</body>
+</html>

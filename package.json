@@ -1,0 +1,16 @@
+{
+  "name": "osu-editor-web",
+  "private": true,
+  "type": "module",
+  "description": "osu!lazer's beatmap editor, compiled for browsers",
+  "scripts": {
+    "sync": "node scripts/upstream.mjs sync",
+    "build": "node scripts/build.mjs --aot",
+    "build:dev": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
