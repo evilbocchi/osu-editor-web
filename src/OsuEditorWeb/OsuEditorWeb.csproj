@@ -53,6 +53,40 @@
     <ProjectReference Include="../../upstream/osu/osu.Game.Rulesets.Mania/osu.Game.Rulesets.Mania.csproj" />
   </ItemGroup>
 
+  <!-- Referenced by upstream, but mostly for what only exists on desktop. None are used through reflection, so can safely be cut down. -->
+  <ItemGroup>
+    <TrimmableAssembly Include="osuTK;SDL2-CS;SDL3-CS;alsa-sharp;Commons.Music.Midi;FFmpeg.AutoGen;HidSharpCore;TagLibSharp;SixLabors.ImageSharp;SharpCompress" />
+    <TrimmableAssembly Include="ppy.Veldrid;ppy.Veldrid.OpenGLBindings;ppy.Veldrid.MetalBindings;ppy.Veldrid.SPIRV;vk" />
+    <TrimmableAssembly Include="Vortice.D3DCompiler;Vortice.Direct3D11;Vortice.DirectX;Vortice.DXGI;Vortice.Mathematics;SharpGen.Runtime;SharpGen.Runtime.COM" />
+    <TrimmableAssembly Include="OpenTabletDriver;OpenTabletDriver.Configurations;OpenTabletDriver.Native;OpenTabletDriver.Plugin" />
+    <TrimmableAssembly Include="nunit.framework;nunit.framework.legacy;Sentry;Microsoft.Diagnostics.Runtime;Microsoft.Diagnostics.NETCore.Client" />
+    <TrimmableAssembly Include="Microsoft.Data.Sqlite;SQLitePCLRaw.core;SQLitePCLRaw.batteries_v2;SQLitePCLRaw.provider.e_sqlite3" />
+    <TrimmableAssembly Include="Microsoft.AspNetCore.SignalR.Client;Microsoft.AspNetCore.SignalR.Client.Core;Microsoft.AspNetCore.SignalR.Common;Microsoft.AspNetCore.Http.Connections.Client" />
+    <TrimmableAssembly Include="Microsoft.AspNetCore.SignalR.Protocols.Json;Microsoft.AspNetCore.SignalR.Protocols.MessagePack;Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson" />
+  </ItemGroup>
+
+  <!-- What to compile ahead of time: everything which runs each frame, or works through a lot of data. The rest is interpreted. Compiled
+       code is many times larger, and the compiler can't handle some of the libraries. -->
+  <ItemGroup>
+    <CompiledAssembly Include="OsuEditorWeb;osu.Game;osu.Game.Rulesets.Osu;osu.Game.Rulesets.Taiko;osu.Game.Rulesets.Catch;osu.Game.Rulesets.Mania" />
+    <CompiledAssembly Include="osu.Framework;osuTK;Realm;ManagedBass;StbiSharp;SharpCompress;Microsoft.Toolkit.HighPerformance" />
+    <CompiledAssembly Include="System.Private.CoreLib;System.Collections;System.Collections.Concurrent;System.Collections.Immutable;System.Linq;System.ObjectModel" />
+    <CompiledAssembly Include="System.Memory;System.Runtime.InteropServices.JavaScript;System.Security.Cryptography;System.IO.Compression" />
+  </ItemGroup>
+
+  <Target Name="ChooseCompiledAssemblies" BeforeTargets="_WasmAotCompileApp">
+    <ItemGroup>
+      <_AOT_InternalForceInterpretAssemblies Include="@(_WasmAssembliesInternal->'%(Filename)')" Exclude="@(CompiledAssembly)" />
+    </ItemGroup>
+    <!-- Expected as file names. "System.Linq" is otherwise taken to be a file called "System". -->
+    <ItemGroup>
+      <_InterpretedAssembly Include="@(_AOT_InternalForceInterpretAssemblies->'%(Identity).dll')" />
+      <_AOT_InternalForceInterpretAssemblies Remove="@(_AOT_InternalForceInterpretAssemblies)" />
+      <_AOT_InternalForceInterpretAssemblies Include="@(_InterpretedAssembly)" />
+    </ItemGroup>
+    <Message Importance="High" Text="Interpreting @(_AOT_InternalForceInterpretAssemblies->Count()) of @(_WasmAssembliesInternal->Count()) assemblies." />
+  </Target>
+
   <!-- Swaps the resource assembly for the one which tools/Packager has taken all files out of. -->
   <Target Name="UsePackagedResources" AfterTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(AssetsDirectory)osu.Game.Resources.dll')" Text="Resources have not been packaged. Build using 'npm run build'." />
