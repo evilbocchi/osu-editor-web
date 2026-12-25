@@ -1,0 +1,63 @@
+diff --git a/osu.Game.Rulesets.Osu/Edit/OsuSliderVelocityToolboxGroup.cs b/osu.Game.Rulesets.Osu/Edit/OsuSliderVelocityToolboxGroup.cs
+index c6934664f2b7..69c699289879 100644
+--- a/osu.Game.Rulesets.Osu/Edit/OsuSliderVelocityToolboxGroup.cs
++++ b/osu.Game.Rulesets.Osu/Edit/OsuSliderVelocityToolboxGroup.cs
+@@ -131,7 +131,9 @@ protected override void Update()
+ 
+             if (editorClock.CurrentTime != lastClockPosition)
+             {
+-                sliderVelocitySource.Invalidate();
++                // Going through all of the below each frame during playback is only worth it when passing another slider.
++                if (findLastSlider() != lastSliderSource)
++                    sliderVelocitySource.Invalidate();
+                 lastClockPosition = editorClock.CurrentTime;
+             }
+ 
+@@ -164,10 +166,7 @@ protected override void Update()
+                 {
+                     sliderControl.ObjectsToAdjust.Clear();
+ 
+-                    var lastSlider = editorBeatmap
+-                                     .HitObjects
+-                                     .OfType<Slider>()
+-                                     .LastOrDefault(h => h.StartTime <= editorClock.CurrentTime);
++                    var lastSlider = lastSliderSource = findLastSlider();
+ 
+                     if (lastSlider == null)
+                     {
+@@ -192,6 +191,35 @@ protected override void Update()
+             }
+         }
+ 
++        private Slider? lastSliderSource;
++
++        /// <returns>The last slider which starts at or before the current time.</returns>
++        private Slider? findLastSlider()
++        {
++            var hitObjects = editorBeatmap.HitObjects;
++            double time = editorClock.CurrentTime;
++
++            // Objects are sorted by when they start. Finds the first one after the current time.
++            int low = 0, high = hitObjects.Count;
++
++            while (low < high)
++            {
++                int middle = (low + high) / 2;
++                if (hitObjects[middle].StartTime <= time)
++                    low = middle + 1;
++                else
++                    high = middle;
++            }
++
++            for (int i = low - 1; i >= 0; i--)
++            {
++                if (hitObjects[i] is Slider slider)
++                    return slider;
++            }
++
++            return null;
++        }
++
+         protected override void Dispose(bool isDisposing)
+         {
+             if (editorBeatmap.IsNotNull())

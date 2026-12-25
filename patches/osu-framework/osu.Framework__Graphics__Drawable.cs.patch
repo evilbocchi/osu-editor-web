@@ -1,0 +1,133 @@
+diff --git a/osu.Framework/Graphics/Drawable.cs b/osu.Framework/Graphics/Drawable.cs
+index 25284b3bbfb0..30878cbab8f5 100644
+--- a/osu.Framework/Graphics/Drawable.cs
++++ b/osu.Framework/Graphics/Drawable.cs
+@@ -100,7 +100,7 @@ protected virtual void Dispose(bool isDisposing)
+             parent = null;
+             ChildID = 0;
+ 
+-            OnUpdate = null;
++            onUpdate = null;
+             Invalidated = null;
+ 
+             OnDispose?.Invoke();
+@@ -406,7 +406,17 @@ public float Depth
+         /// <see cref="UpdateSubTree"/>. It should be used when a simple action should be performed
+         /// at the end of every update call which does not warrant overriding the Drawable.
+         /// </summary>
+-        public event Action<Drawable> OnUpdate;
++        public event Action<Drawable> OnUpdate
++        {
++            add
++            {
++                onUpdate += value;
++                Wake();
++            }
++            remove => onUpdate -= value;
++        }
++
++        private Action<Drawable> onUpdate;
+ 
+         /// <summary>
+         /// This event is fired after the <see cref="LoadComplete"/> method is called.
+@@ -457,6 +467,8 @@ protected internal Scheduler Scheduler
+                     scheduler = new Scheduler(() => ThreadSafety.IsUpdateThread, Clock);
+                 }
+ 
++                Wake();
++
+                 return scheduler;
+             }
+         }
+@@ -493,7 +505,7 @@ public virtual bool UpdateSubTree()
+             }
+ 
+             Update();
+-            OnUpdate?.Invoke(this);
++            onUpdate?.Invoke(this);
+             return true;
+         }
+ 
+@@ -529,7 +541,14 @@ public virtual bool UpdateSubTreeMasking()
+             if (!maskingBacking.IsValid || lastMaskingBounds != maskingBounds)
+             {
+                 lastMaskingBounds = maskingBounds;
++                bool wasMaskedAway = IsMaskedAway;
+                 IsMaskedAway = maskingBacking.Value = ComputeIsMaskedAway(maskingBounds);
++
++                if (IsMaskedAway != wasMaskedAway)
++                    MarkDirty(false);
++
++                if (IsAsleep && !IsMaskedAway)
++                    Wake();
+             }
+ 
+             return true;
+@@ -1405,6 +1424,7 @@ public override IFrameBasedClock Clock
+             {
+                 customClock = value;
+                 UpdateClock(customClock);
++                Wake();
+             }
+         }
+ 
+@@ -1445,6 +1465,7 @@ public virtual double LifetimeStart
+ 
+                 lifetimeStart = value;
+                 LifetimeChanged?.Invoke(this);
++                parent?.ChildLifeChanged();
+             }
+         }
+ 
+@@ -1460,6 +1481,7 @@ public virtual double LifetimeEnd
+ 
+                 lifetimeEnd = value;
+                 LifetimeChanged?.Invoke(this);
++                parent?.ChildLifeChanged();
+             }
+         }
+ 
+@@ -1565,6 +1587,7 @@ public Drawable CreateProxy()
+             if (proxy != null)
+                 throw new InvalidOperationException("Multiple proxies are not supported.");
+ 
++            MarkDirty(true);
+             return proxy = new ProxyDrawable(this);
+         }
+ 
+@@ -1797,15 +1820,25 @@ private bool invalidate(Invalidation invalidation = Invalidation.All, Invalidati
+             if (invalidation == Invalidation.None)
+                 return false;
+ 
++            MarkDirty((invalidation & (Invalidation.DrawInfo | Invalidation.RequiredParentSizeToFit | Invalidation.Presence)) != 0);
++
+             // If the invalidation originated locally, propagate to the immediate parent.
+             // Note: This is done _before_ invalidation is blocked below, since the parent always needs to be aware of changes even if the Drawable's invalidation state hasn't changed.
+             // This is for only propagating once, otherwise it would propagate all the way to the root Drawable.
+             if (propagateToParent && source == InvalidationSource.Self)
+                 Parent?.Invalidate(invalidation, InvalidationSource.Child);
+ 
++            if (IsAsleep && (invalidation & Invalidation.Presence) != 0)
++                Wake();
++
+             // Perform the invalidation.
+             if (!invalidationList.Invalidate(source, invalidation))
++            {
++                if (IsAsleep && !CanSleep)
++                    Wake();
++
+                 return false;
++            }
+ 
+             // A DrawNode invalidation always invalidates.
+             bool anyInvalidated = (invalidation & Invalidation.DrawNode) > 0;
+@@ -1837,6 +1870,9 @@ private bool invalidate(Invalidation invalidation = Invalidation.All, Invalidati
+             if (anyInvalidated)
+                 InvalidationID++;
+ 
++            if (IsAsleep && !CanSleep)
++                Wake();
++
+             Invalidated?.Invoke(this, invalidation);
+ 
+             return anyInvalidated;

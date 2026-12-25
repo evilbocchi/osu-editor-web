@@ -1,0 +1,13 @@
+diff --git a/osu.Framework/Graphics/Audio/DrawableAudioWrapper.cs b/osu.Framework/Graphics/Audio/DrawableAudioWrapper.cs
+index 86324b1c34dd..a0667fda0a77 100644
+--- a/osu.Framework/Graphics/Audio/DrawableAudioWrapper.cs
++++ b/osu.Framework/Graphics/Audio/DrawableAudioWrapper.cs
+@@ -85,6 +85,8 @@ protected DrawableAudioWrapper([NotNull] IAdjustableAudioComponent component, bo
+             component.BindAdjustments(adjustments);
+         }
+ 
++        protected internal override bool CanSleep => base.CanSleep && fromParentLayout.IsValid;
++
+         protected override void Update()
+         {
+             base.Update();

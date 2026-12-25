@@ -1,0 +1,126 @@
+diff --git a/osu.Framework/Input/InputManager.cs b/osu.Framework/Input/InputManager.cs
+index 6522393837b9..3db2ad9b2667 100644
+--- a/osu.Framework/Input/InputManager.cs
++++ b/osu.Framework/Input/InputManager.cs
+@@ -462,7 +462,7 @@ protected override void Update()
+ 
+             // aggressively clear to avoid holding references.
+             inputQueue.Clear();
+-            positionalInputQueue.Clear();
++            // positionalInputQueue remains, for RecentPositionalInputQueue.
+ 
+             hoverEventsUpdated = false;
+ 
+@@ -474,9 +474,17 @@ protected override void Update()
+             foreach (var result in pendingInputs)
+                 result.Apply(CurrentState, this);
+ 
+-            if (CurrentState.Mouse.IsPositionValid)
++            // What is below the mouse can change without any input, but looking for it each frame is expensive.
++            bool isIdle = pendingInputs.Count == 0 && Math.Abs(Platform.Web.FrameTime.Current - lastQueueUpdate) < idle_queue_interval;
++            if (!isIdle)
++                lastQueueUpdate = Platform.Web.FrameTime.Current;
++
++            bool isQueueRecent = false;
++
++            if (CurrentState.Mouse.IsPositionValid && !isIdle)
+             {
+                 Debug.Assert(highFrequencyDrawables.Count == 0);
++                isQueueRecent = !hoverEventsUpdated;
+ 
+                 foreach (var d in PositionalInputQueue)
+                 {
+@@ -486,6 +494,8 @@ protected override void Update()
+ 
+                 if (highFrequencyDrawables.Count > 0)
+                 {
++                    isQueueRecent = false;
++
+                     // conditional avoid allocs of MouseMoveEvent when state is guaranteed to not have been mutated.
+                     // can be removed if we pool/change UIEvent allocation to be more efficient.
+                     lastMouseMove ??= new MouseMoveEvent(CurrentState);
+@@ -500,10 +510,10 @@ protected override void Update()
+ 
+             // Other inputs or drawable changes may affect hover even if
+             // there were no mouse movements, so it must be updated every frame.
+-            if (!hoverEventsUpdated)
+-                updateHoverEvents(CurrentState);
++            if (!hoverEventsUpdated && !isIdle)
++                updateHoverEvents(CurrentState, isQueueRecent);
+ 
+-            if (FocusedDrawable == null)
++            if (FocusedDrawable == null && !isIdle)
+                 focusTopMostRequestingDrawable();
+ 
+             if (!AllowRightClickFromLongTouch && touchLongPressDelegate != null)
+@@ -596,6 +606,11 @@ protected virtual List<IInput> GetPendingInputs()
+             return inputs;
+         }
+ 
++        /// <summary>How often to look for what has moved below the mouse while the mouse itself doesn't, in milliseconds.</summary>
++        private const double idle_queue_interval = 32;
++
++        private double lastQueueUpdate = double.NegativeInfinity;
++
+         private readonly List<Drawable> inputQueue = new List<Drawable>();
+ 
+         private SlimReadOnlyListWrapper<Drawable> buildNonPositionalInputQueue()
+@@ -629,8 +644,22 @@ private SlimReadOnlyListWrapper<Drawable> buildNonPositionalInputQueue()
+ 
+         private readonly List<Drawable> positionalInputQueue = new List<Drawable>();
+ 
++        private Vector2 positionalInputQueuePosition;
++        private double positionalInputQueueTime = double.NegativeInfinity;
++
++        /// <summary>
++        /// The same as <see cref="PositionalInputQueue"/>, except that it can be slightly outdated for as long as the mouse isn't moving.
++        /// For what looks at it every frame.
++        /// </summary>
++        internal SlimReadOnlyListWrapper<Drawable> RecentPositionalInputQueue =>
++            positionalInputQueuePosition == CurrentState.Mouse.Position && Math.Abs(Platform.Web.FrameTime.Current - positionalInputQueueTime) < idle_queue_interval
++                ? positionalInputQueue.AsSlimReadOnly()
++                : PositionalInputQueue;
++
+         private SlimReadOnlyListWrapper<Drawable> buildPositionalInputQueue(Vector2 screenSpacePos)
+         {
++            positionalInputQueuePosition = screenSpacePos;
++            positionalInputQueueTime = Platform.Web.FrameTime.Current;
+             positionalInputQueue.Clear();
+ 
+             if (this is UserInputManager)
+@@ -654,7 +683,9 @@ private SlimReadOnlyListWrapper<Drawable> buildPositionalInputQueue(Vector2 scre
+         /// </summary>
+         public virtual bool HandleHoverEvents => true;
+ 
+-        private void updateHoverEvents(InputState state)
++        /// <param name="state">The current state.</param>
++        /// <param name="isQueueRecent">Whether nothing has happened since the positional input queue was built.</param>
++        private void updateHoverEvents(InputState state, bool isQueueRecent = false)
+         {
+             Drawable lastHoverHandledDrawable = hoverHandledDrawable;
+             hoverHandledDrawable = null;
+@@ -668,7 +699,7 @@ private void updateHoverEvents(InputState state)
+             if (HandleHoverEvents)
+             {
+                 // First, we need to construct hoveredDrawables for the current frame
+-                foreach (Drawable d in PositionalInputQueue)
++                foreach (Drawable d in isQueueRecent ? positionalInputQueue.AsSlimReadOnly() : PositionalInputQueue)
+                 {
+                     hoveredDrawables.Add(d);
+                     lastHoveredDrawables.Remove(d);
+@@ -967,12 +998,13 @@ protected virtual void HandleMousePositionChange(MousePositionChangeEvent e)
+                     handler.FeedbackMousePositionChange(mouse.Position, h == mouseSource);
+             }
+ 
+-            handleMouseMove(state, e.LastPosition);
++            // Unless something reacts to it, whatever is below the mouse remains the same.
++            bool isQueueRecent = !handleMouseMove(state, e.LastPosition) && !mouse.Buttons.HasAnyButtonPressed;
+ 
+             foreach (var manager in mouseButtonEventManagers.Values)
+                 manager.HandlePositionChange(state, e.LastPosition);
+ 
+-            updateHoverEvents(state);
++            updateHoverEvents(state, isQueueRecent);
+         }
+ 
+         protected virtual void HandleMouseScrollChange(MouseScrollChangeEvent e)

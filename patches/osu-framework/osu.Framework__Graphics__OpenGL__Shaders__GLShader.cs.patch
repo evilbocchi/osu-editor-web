@@ -1,0 +1,23 @@
+diff --git a/osu.Framework/Graphics/OpenGL/Shaders/GLShader.cs b/osu.Framework/Graphics/OpenGL/Shaders/GLShader.cs
+index c649850ec79d..ec2fcc35067e 100644
+--- a/osu.Framework/Graphics/OpenGL/Shaders/GLShader.cs
++++ b/osu.Framework/Graphics/OpenGL/Shaders/GLShader.cs
+@@ -121,6 +121,18 @@ public void Unbind()
+ 
+         public int? GetUniformBlockIndex(string name) => uniformBlocks.TryGetValue(name, out int index) ? index : null;
+ 
++        private readonly Dictionary<int, int> uniformBlockBindings = new Dictionary<int, int>();
++
++        /// <summary>Part of the state of a shader, so this only has to be done when it changes.</summary>
++        internal void SetUniformBlockBinding(int index, int binding)
++        {
++            if (uniformBlockBindings.TryGetValue(index, out int current) && current == binding)
++                return;
++
++            GL.UniformBlockBinding(this, index, binding);
++            uniformBlockBindings[index] = binding;
++        }
++
+         public virtual void BindUniformBlock(string blockName, IUniformBuffer buffer)
+         {
+             ObjectDisposedException.ThrowIf(IsDisposed, this);

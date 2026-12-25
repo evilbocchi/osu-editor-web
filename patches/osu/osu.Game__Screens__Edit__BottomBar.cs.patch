@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Screens/Edit/BottomBar.cs b/osu.Game/Screens/Edit/BottomBar.cs
+index 49f3d704bc44..91a31eb9aa4f 100644
+--- a/osu.Game/Screens/Edit/BottomBar.cs
++++ b/osu.Game/Screens/Edit/BottomBar.cs
+@@ -33,6 +33,7 @@ private void load(Editor editor)
+             RelativeSizeAxes = Axes.X;
+ 
+             Height = 50;
++            UpdateLimit = UpdateLimit.Everything;
+ 
+             Masking = true;
+             EdgeEffect = new EdgeEffectParameters

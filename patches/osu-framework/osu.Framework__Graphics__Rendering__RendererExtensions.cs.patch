@@ -1,0 +1,42 @@
+diff --git a/osu.Framework/Graphics/Rendering/RendererExtensions.cs b/osu.Framework/Graphics/Rendering/RendererExtensions.cs
+index 848db8f702e7..58f02c6d1ac0 100644
+--- a/osu.Framework/Graphics/Rendering/RendererExtensions.cs
++++ b/osu.Framework/Graphics/Rendering/RendererExtensions.cs
+@@ -4,6 +4,7 @@
+ using System;
+ using System.Runtime.CompilerServices;
+ using osu.Framework.Graphics.Colour;
++using osu.Framework.Graphics.OpenGL.Batches;
+ using osu.Framework.Graphics.OpenGL.Buffers;
+ using osu.Framework.Graphics.Primitives;
+ using osu.Framework.Graphics.Rendering.Vertices;
+@@ -125,7 +126,8 @@ public static class RendererExtensions
+             if (!renderer.BindTexture(texture))
+                 return;
+ 
+-            RectangleF texRect = texture.GetTextureRect(textureRect);
++            RectangleF texRect = textureRect == null ? texture.FullTextureRect : texture.GetTextureRect(textureRect);
++            RectangleF coordRect = textureCoords == null ? texRect : texture.GetTextureRect(textureCoords);
+             Vector2 inflationAmount = inflationPercentage.HasValue ? new Vector2(inflationPercentage.Value.X * texRect.Width, inflationPercentage.Value.Y * texRect.Height) : Vector2.Zero;
+ 
+             // If clamp to edge is active, allow the texture coordinates to penetrate by half the repeated atlas margin width
+@@ -142,12 +144,18 @@ public static class RendererExtensions
+                 texRect = texRect.Inflate(inflationVector);
+             }
+ 
+-            RectangleF coordRect = texture.GetTextureRect(textureCoords ?? textureRect);
+             RectangleF inflatedCoordRect = coordRect.Inflate(inflationAmount);
+             Vector2 blendRange = blendRangeOverride ?? inflationAmount;
+ 
+             vertexAction ??= renderer.DefaultQuadBatch.AddAction;
+ 
++            // Nearly everything on screen ends up here, so it's worth writing vertices to where they belong right away.
++            if (vertexAction.Target is GLVertexBatch batch && ReferenceEquals(vertexAction, batch.AddDelegate))
++            {
++                QuadWriter.Write(batch, vertexQuad, drawColour, inflatedCoordRect, texRect, blendRange, renderer.BackbufferDepth);
++                return;
++            }
++
+             vertexAction(new TexturedVertex2D(renderer)
+             {
+                 Position = vertexQuad.BottomLeft,

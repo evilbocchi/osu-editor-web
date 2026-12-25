@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Screens/Edit/Compose/Components/PositionSnapGrid.cs b/osu.Game/Screens/Edit/Compose/Components/PositionSnapGrid.cs
+index cbdf02488a0d..755d4f50895b 100644
+--- a/osu.Game/Screens/Edit/Compose/Components/PositionSnapGrid.cs
++++ b/osu.Game/Screens/Edit/Compose/Components/PositionSnapGrid.cs
+@@ -25,6 +25,7 @@ protected PositionSnapGrid()
+             : base(cachedFrameBuffer: true)
+         {
+             BackgroundColour = Color4.White.Opacity(0);
++            UpdateLimit = UpdateLimit.Everything;
+ 
+             StartPosition.BindValueChanged(_ => GridCache.Invalidate());
+ 

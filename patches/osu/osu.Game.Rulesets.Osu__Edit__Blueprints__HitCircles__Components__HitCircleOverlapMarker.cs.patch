@@ -1,0 +1,49 @@
+diff --git a/osu.Game.Rulesets.Osu/Edit/Blueprints/HitCircles/Components/HitCircleOverlapMarker.cs b/osu.Game.Rulesets.Osu/Edit/Blueprints/HitCircles/Components/HitCircleOverlapMarker.cs
+index 7a5b01ce796f..bb966252a1af 100644
+--- a/osu.Game.Rulesets.Osu/Edit/Blueprints/HitCircles/Components/HitCircleOverlapMarker.cs
++++ b/osu.Game.Rulesets.Osu/Edit/Blueprints/HitCircles/Components/HitCircleOverlapMarker.cs
+@@ -64,6 +64,25 @@ private void load(OsuConfigManager config)
+         [Resolved]
+         private ISkinSource skin { get; set; }
+ 
++        /// <summary>What the current colour was looked up for.</summary>
++        private (HitCircle, int, int) colourSource;
++
++        private void skinChanged() => colourSource = default;
++
++        protected override void LoadComplete()
++        {
++            base.LoadComplete();
++            skin.SourceChanged += skinChanged;
++        }
++
++        protected override void Dispose(bool isDisposing)
++        {
++            base.Dispose(isDisposing);
++
++            if (skin != null)
++                skin.SourceChanged -= skinChanged;
++        }
++
+         public override void UpdateFrom(HitCircle hitObject)
+         {
+             base.UpdateFrom(hitObject);
+@@ -82,9 +101,16 @@ public override void UpdateFrom(HitCircle hitObject)
+                 ring.Scale = new Vector2(1 + 0.1f * ringScale);
+                 content.Alpha = 0.9f * (1 - alpha);
+ 
+-                // TODO: should only update colour on skin/combo/object change.
+                 if (hitObject is IHasComboInformation combo && content.Alpha > 0)
+-                    ring.BorderColour = combo.GetComboColour(skin);
++                {
++                    var source = (hitObject, combo.ComboIndex, combo.ComboIndexWithOffsets);
++
++                    if (source != colourSource)
++                    {
++                        ring.BorderColour = combo.GetComboColour(skin);
++                        colourSource = source;
++                    }
++                }
+             }
+             else
+                 content.Alpha = 0;

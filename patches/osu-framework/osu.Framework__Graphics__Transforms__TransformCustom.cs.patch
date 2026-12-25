@@ -1,0 +1,64 @@
+diff --git a/osu.Framework/Graphics/Transforms/TransformCustom.cs b/osu.Framework/Graphics/Transforms/TransformCustom.cs
+index 5208e73284c2..02683bc9d907 100644
+--- a/osu.Framework/Graphics/Transforms/TransformCustom.cs
++++ b/osu.Framework/Graphics/Transforms/TransformCustom.cs
+@@ -11,6 +11,8 @@
+ using System.Reflection;
+ using System.Diagnostics;
+ using System.Runtime.CompilerServices;
++using osu.Framework.Graphics.Colour;
++using osuTK;
+ 
+ namespace osu.Framework.Graphics.Transforms
+ {
+@@ -36,6 +38,7 @@ private class Accessor
+         {
+             public ReadFunc Read;
+             public WriteFunc Write;
++            public DrawableProperty Property;
+         }
+ 
+         private static readonly ConcurrentDictionary<string, Accessor> accessors = new ConcurrentDictionary<string, Accessor>();
+@@ -114,6 +117,7 @@ private static Accessor findAccessor(Type type, string propertyOrFieldName)
+                 {
+                     Read = createPropertyGetter(getter),
+                     Write = createPropertySetter(setter),
++                    Property = DrawableProperty.Find(setter),
+                 };
+             }
+ 
+@@ -181,7 +185,33 @@ private TValue valueAt(double time)
+ 
+         public override string TargetMember { get; }
+ 
+-        protected override void Apply(T d, double time) => accessor.Write(d, valueAt(time));
++        protected override void Apply(T d, double time)
++        {
++            TValue value = valueAt(time);
++
++            if (accessor.Property != null && d is Drawable drawable)
++            {
++                if (typeof(TValue) == typeof(float))
++                {
++                    accessor.Property.Set(drawable, Unsafe.As<TValue, float>(ref value));
++                    return;
++                }
++
++                if (typeof(TValue) == typeof(Vector2))
++                {
++                    accessor.Property.Set(drawable, Unsafe.As<TValue, Vector2>(ref value));
++                    return;
++                }
++
++                if (typeof(TValue) == typeof(ColourInfo))
++                {
++                    accessor.Property.Set(drawable, Unsafe.As<TValue, ColourInfo>(ref value));
++                    return;
++                }
++            }
++
++            accessor.Write(d, value);
++        }
+ 
+         protected override void ReadIntoStartValue(T d) => StartValue = accessor.Read(d);
+     }

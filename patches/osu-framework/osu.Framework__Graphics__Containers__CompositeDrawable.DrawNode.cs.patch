@@ -1,0 +1,67 @@
+diff --git a/osu.Framework/Graphics/Containers/CompositeDrawable.DrawNode.cs b/osu.Framework/Graphics/Containers/CompositeDrawable.DrawNode.cs
+index f88845c6ea70..23c6f9e3be84 100644
+--- a/osu.Framework/Graphics/Containers/CompositeDrawable.DrawNode.cs
++++ b/osu.Framework/Graphics/Containers/CompositeDrawable.DrawNode.cs
+@@ -10,6 +10,7 @@
+ using osu.Framework.Graphics.Colour;
+ using System;
+ using osu.Framework.Graphics.Effects;
++using osu.Framework.Graphics.OpenGL.Buffers;
+ using osu.Framework.Graphics.Rendering;
+ using osu.Framework.Graphics.Rendering.Vertices;
+ 
+@@ -110,6 +111,7 @@ public override void ApplyState()
+                 screenSpaceMaskingQuad = null;
+                 Shader = Source.Shader;
+                 forceLocalVertexBatch = Source.ForceLocalVertexBatch;
++                canRepeat = Source.UpdateLimit == UpdateLimit.Everything;
+                 sourceChildrenCount = Source.internalChildren.Count;
+             }
+ 
+@@ -179,7 +181,46 @@ private void updateQuadBatch(IRenderer renderer)
+             // Children will set their own blending parameters.
+             internal override bool SetBlending => false;
+ 
++            /// <summary>Whether what is in here changes less often than there are frames.</summary>
++            private bool canRepeat;
++
++            /// <summary>Increased whenever anything in here could have changed.</summary>
++            internal int Version;
++
++            private GLRecording recording;
++            private int drawnVersion;
++            private int drawnCount;
++
+             protected override void Draw(IRenderer renderer)
++            {
++                if (Version != drawnVersion)
++                {
++                    drawnVersion = Version;
++                    drawnCount = 0;
++                }
++
++                // Either this is known to be drawn again, or it has been for a while already. Without any frames being skipped there's no use in it.
++                bool shouldRepeat = drawnCount++ >= 3 || (canRepeat && Platform.Web.FrameTime.Elapsed < Platform.Web.FrameTime.INTERVAL);
++
++                if (!shouldRepeat || GLRecording.IsRecording || renderer is not Renderer flushable || recording?.IsTooSmall(Version) == true)
++                {
++                    draw(renderer);
++                    return;
++                }
++
++                recording ??= new GLRecording();
++                flushable.FlushCurrentBatch(null);
++
++                if (recording.TryRepeat(Version))
++                    return;
++
++                recording.Begin(Version);
++                draw(renderer);
++                flushable.FlushCurrentBatch(null);
++                recording.End();
++            }
++
++            private void draw(IRenderer renderer)
+             {
+                 updateQuadBatch(renderer);
+ 

@@ -1,0 +1,13 @@
+diff --git a/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineArea.cs b/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineArea.cs
+index 8fb006e4ad33..22d362e2005b 100644
+--- a/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineArea.cs
++++ b/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineArea.cs
+@@ -117,7 +117,7 @@ private void load(OverlayColourProvider colourProvider, Editor? editor)
+                                     }
+                                 }
+                             },
+-                            new BeatDivisorControl { RelativeSizeAxes = Axes.Both }
++                            new BeatDivisorControl { RelativeSizeAxes = Axes.Both, UpdateLimit = UpdateLimit.Everything }
+                         },
+                     },
+                 }

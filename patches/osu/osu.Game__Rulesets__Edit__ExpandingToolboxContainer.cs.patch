@@ -1,0 +1,20 @@
+diff --git a/osu.Game/Rulesets/Edit/ExpandingToolboxContainer.cs b/osu.Game/Rulesets/Edit/ExpandingToolboxContainer.cs
+index 55449ff4d94f..aa3d22af7fb3 100644
+--- a/osu.Game/Rulesets/Edit/ExpandingToolboxContainer.cs
++++ b/osu.Game/Rulesets/Edit/ExpandingToolboxContainer.cs
+@@ -6,6 +6,7 @@
+ using osu.Framework.Allocation;
+ using osu.Framework.Bindables;
+ using osu.Framework.Graphics;
++using osu.Framework.Graphics.Containers;
+ using osu.Framework.Input.Events;
+ using osu.Framework.Utils;
+ using osu.Game.Configuration;
+@@ -38,6 +39,7 @@ public ExpandingToolboxContainer(float contractedWidth, float expandedWidth)
+             FillFlow.Padding = new MarginPadding { Vertical = 5 };
+ 
+             Expanded.Value = true;
++            UpdateLimit = UpdateLimit.Everything;
+         }
+ 
+         [BackgroundDependencyLoader]

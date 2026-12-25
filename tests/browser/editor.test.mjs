@@ -184,8 +184,7 @@ step('makes a beatmap from scratch', async () => {
 step('plays a background video', async () => {
     await game.chooseFile(() => game.click('Click to select a video'), join(root, 'upstream/osu-framework/osu.Framework.Tests/Resources/Videos/h264.mp4'));
     const first = await game.waitFor(s => s.videoFrames > 10);
-    await game.page.waitForTimeout(1500);
-    assert.ok((await game.state()).videoFrames > first.videoFrames + 10);
+    await game.waitFor(s => s.videoFrames > first.videoFrames + 10);
 });
 
 step('has not contacted any server but its own', () => {

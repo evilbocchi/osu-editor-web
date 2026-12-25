@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineHitObjectBlueprint.cs b/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineHitObjectBlueprint.cs
+index 9f028009936d..c8d731d17749 100644
+--- a/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineHitObjectBlueprint.cs
++++ b/osu.Game/Screens/Edit/Compose/Components/Timeline/TimelineHitObjectBlueprint.cs
+@@ -75,6 +75,7 @@ public TimelineHitObjectBlueprint(HitObject item)
+ 
+             RelativeSizeAxes = Axes.X;
+             Height = circle_size;
++            UpdateLimit = UpdateLimit.Updates;
+ 
+             AddRangeInternal(new Drawable[]
+             {

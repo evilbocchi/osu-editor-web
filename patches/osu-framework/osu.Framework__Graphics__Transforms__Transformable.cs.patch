@@ -1,0 +1,40 @@
+diff --git a/osu.Framework/Graphics/Transforms/Transformable.cs b/osu.Framework/Graphics/Transforms/Transformable.cs
+index 3bc3d92c30b4..01084c3d0a43 100644
+--- a/osu.Framework/Graphics/Transforms/Transformable.cs
++++ b/osu.Framework/Graphics/Transforms/Transformable.cs
+@@ -102,6 +102,27 @@ protected void UpdateTransforms()
+ 
+         private List<TargetGroupingTransformTracker> targetGroupingTrackers;
+ 
++        internal virtual void OnTransformAdded()
++        {
++        }
++
++        internal bool HasTransforms
++        {
++            get
++            {
++                if (targetGroupingTrackers == null)
++                    return false;
++
++                for (int i = 0; i < targetGroupingTrackers.Count; i++)
++                {
++                    if (targetGroupingTrackers[i].Transforms.Count > 0)
++                        return true;
++                }
++
++                return false;
++            }
++        }
++
+         private TargetGroupingTransformTracker getTrackerFor(string targetMember)
+         {
+             if (targetGroupingTrackers != null)
+@@ -406,6 +427,7 @@ public void AddTransform(Transform transform, ulong? customTransformID = null)
+             }
+ 
+             getTrackerForGrouping(transform.TargetGrouping, true).AddTransform(transform, customTransformID);
++            OnTransformAdded();
+ 
+             // If our newly added transform could have an immediate effect, then let's
+             // make this effect happen immediately.

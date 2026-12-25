@@ -1,0 +1,16 @@
+diff --git a/osu.Framework/Graphics/Textures/Texture.cs b/osu.Framework/Graphics/Textures/Texture.cs
+index fb93dcf0ce56..596059e5f5d7 100644
+--- a/osu.Framework/Graphics/Textures/Texture.cs
++++ b/osu.Framework/Graphics/Textures/Texture.cs
+@@ -262,6 +262,11 @@ protected void UpdateOpacity(ITextureUpload upload, ref Opacity? uploadOpacity)
+                 Opacity = Opacity.Mixed;
+         }
+ 
++        /// <summary>The same as <see cref="GetTextureRect"/> for the whole texture. Never changes, but takes a while to work out for each quad drawn.</summary>
++        internal RectangleF FullTextureRect => fullTextureRect ??= GetTextureRect();
++
++        private RectangleF? fullTextureRect;
++
+         /// <summary>
+         /// Computes the UV coordinates of a sub-area of this texture.
+         /// </summary>

@@ -1,0 +1,16 @@
+diff --git a/osu.Framework/Graphics/OpenGL/Buffers/GLVertexUtils.cs b/osu.Framework/Graphics/OpenGL/Buffers/GLVertexUtils.cs
+index b9bbe5d07d26..f2c3efeef0bb 100644
+--- a/osu.Framework/Graphics/OpenGL/Buffers/GLVertexUtils.cs
++++ b/osu.Framework/Graphics/OpenGL/Buffers/GLVertexUtils.cs
+@@ -62,9 +62,9 @@ public static void SetAttributes()
+                 GL.EnableVertexAttribArray(i);
+ 
+                 if (isIntegerType(attributes[i].Type) && !attributes[i].Normalized)
+-                    GL.VertexAttribIPointer(i, attributes[i].Count, convertIntegerType(attributes[i].Type), STRIDE, attributes[i].Offset);
++                    GL.VertexAttribIPointer(i, attributes[i].Count, convertIntegerType(attributes[i].Type), STRIDE, attributes[i].Offset + VertexStream.VertexOffset);
+                 else
+-                    GL.VertexAttribPointer(i, attributes[i].Count, attributes[i].Type, attributes[i].Normalized, STRIDE, attributes[i].Offset);
++                    GL.VertexAttribPointer(i, attributes[i].Count, attributes[i].Type, attributes[i].Normalized, STRIDE, attributes[i].Offset + VertexStream.VertexOffset);
+             }
+         }
+ 

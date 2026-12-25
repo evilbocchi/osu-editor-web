@@ -1,0 +1,16 @@
+diff --git a/osu.Framework/Extensions/EnumExtensions/EnumExtensions.cs b/osu.Framework/Extensions/EnumExtensions/EnumExtensions.cs
+index ea3e599b35fb..4b6a1ce32a40 100644
+--- a/osu.Framework/Extensions/EnumExtensions/EnumExtensions.cs
++++ b/osu.Framework/Extensions/EnumExtensions/EnumExtensions.cs
+@@ -96,7 +96,10 @@ public static IEnumerable<T> GetValuesInOrder<T>(this IEnumerable<T> items)
+                 return (value1 & value2) == value2;
+             }
+ 
+-            throw new ArgumentException($"Invalid enum type provided: {typeof(T)}.");
++            return throwInvalid();
+         }
++
++        // Kept separate for the above to be small enough to get inlined.
++        private static bool throwInvalid() => throw new ArgumentException("Invalid enum type provided.");
+     }
+ }

@@ -1,0 +1,13 @@
+diff --git a/osu.Framework/Graphics/Cursor/CursorEffectContainer.cs b/osu.Framework/Graphics/Cursor/CursorEffectContainer.cs
+index 83285e9d3d49..4d5de598babf 100644
+--- a/osu.Framework/Graphics/Cursor/CursorEffectContainer.cs
++++ b/osu.Framework/Graphics/Cursor/CursorEffectContainer.cs
+@@ -44,7 +44,7 @@ private void findTargetChildren()
+             Debug.Assert(targetChildren.Count == 0, $"{nameof(targetChildren)} should be empty but has {targetChildren.Count} elements.");
+ 
+             // Skip all drawables in the hierarchy prior to (and including) ourself.
+-            var targetCandidates = inputManager.PositionalInputQueue;
++            var targetCandidates = inputManager.RecentPositionalInputQueue;
+ 
+             int selfIndex = targetCandidates.IndexOf(this);
+ 

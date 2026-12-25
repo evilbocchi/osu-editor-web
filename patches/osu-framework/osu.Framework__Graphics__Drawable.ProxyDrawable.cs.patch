@@ -1,0 +1,35 @@
+diff --git a/osu.Framework/Graphics/Drawable.ProxyDrawable.cs b/osu.Framework/Graphics/Drawable.ProxyDrawable.cs
+index bb8f76aada7a..293d233301b6 100644
+--- a/osu.Framework/Graphics/Drawable.ProxyDrawable.cs
++++ b/osu.Framework/Graphics/Drawable.ProxyDrawable.cs
+@@ -11,7 +11,7 @@ public abstract partial class Drawable
+     {
+         private partial class ProxyDrawable : Drawable
+         {
+-            private readonly ulong[] drawNodeValidationIds = new ulong[IRenderer.MAX_DRAW_NODES];
++            internal readonly ulong[] drawNodeValidationIds = new ulong[IRenderer.MAX_DRAW_NODES];
+             private readonly DrawNode[] originalDrawNodes;
+ 
+             internal ProxyDrawable(Drawable original)
+@@ -19,7 +19,11 @@ internal ProxyDrawable(Drawable original)
+                 Original = original;
+                 originalDrawNodes = (original as ProxyDrawable)?.originalDrawNodes ?? original.drawNodes;
+ 
+-                original.LifetimeChanged += _ => LifetimeChanged?.Invoke(this);
++                original.LifetimeChanged += _ =>
++                {
++                    LifetimeChanged?.Invoke(this);
++                    Parent?.ChildLifeChanged();
++                };
+             }
+ 
+             internal override void ValidateProxyDrawNode(int treeIndex, ulong frame)
+@@ -56,6 +60,8 @@ internal override DrawNode GenerateDrawNodeSubtree(ulong frame, int treeIndex, b
+ 
+             public override double LifetimeEnd => Original.LifetimeEnd;
+ 
++            internal override bool HasSettledLife => Original.HasSettledLife;
++
+             // We do not want to receive updates. That is the business of the original drawable.
+             public override bool IsPresent => false;
+ 

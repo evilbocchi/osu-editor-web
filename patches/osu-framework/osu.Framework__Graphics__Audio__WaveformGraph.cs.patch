@@ -1,0 +1,132 @@
+diff --git a/osu.Framework/Graphics/Audio/WaveformGraph.cs b/osu.Framework/Graphics/Audio/WaveformGraph.cs
+index d05a2f7f764a..8f6522c7e71c 100644
+--- a/osu.Framework/Graphics/Audio/WaveformGraph.cs
++++ b/osu.Framework/Graphics/Audio/WaveformGraph.cs
+@@ -9,6 +9,8 @@
+ using osu.Framework.Allocation;
+ using osu.Framework.Audio.Track;
+ using osu.Framework.Graphics.Colour;
++using osu.Framework.Graphics.OpenGL.Batches;
++using osu.Framework.Graphics.OpenGL.Buffers;
+ using osu.Framework.Graphics.Primitives;
+ using osu.Framework.Graphics.Rendering;
+ using osu.Framework.Graphics.Rendering.Vertices;
+@@ -293,6 +295,14 @@ public override void ApplyState()
+                 midColour = Source.midColour ?? baseColour;
+                 highColour = Source.highColour ?? baseColour;
+ 
++                var state = (Source.resampledVersion, baseColour, lowColour, midColour, highColour, DrawColourInfo.Colour);
++
++                if (!state.Equals(colourState) || colours.Count > max_colours)
++                {
++                    colourState = state;
++                    colours.Clear();
++                }
++
+                 if (Source.resampledVersion != version)
+                 {
+                     // Late initialise list to use a sane initial capacity.
+@@ -314,6 +324,33 @@ public override void ApplyState()
+                 }
+             }
+ 
++            /// <summary>The colours of all points shown so far, including that of the graph itself. Working these out is most of what there is to do, and they rarely change.</summary>
++            private readonly Dictionary<int, ColourInfo> colours = new Dictionary<int, ColourInfo>();
++
++            /// <summary>How many colours to remember, which is more than ever fit onto the screen.</summary>
++            private const int max_colours = 20000;
++
++            private (long, Color4, Color4, Color4, Color4, ColourInfo) colourState;
++
++            private ColourInfo getColour(int i)
++            {
++                if (colours.TryGetValue(i, out var colour))
++                    return colour;
++
++                Color4 frequencyColour = baseColour;
++
++                // colouring is applied in the order of interest to a viewer.
++                frequencyColour = Interpolation.ValueAt(points![i].MidIntensity / midMax, frequencyColour, midColour, 0, 1);
++                // high end (cymbal) can help find beat, so give it priority over mids.
++                frequencyColour = Interpolation.ValueAt(points[i].HighIntensity / highMax, frequencyColour, highColour, 0, 1);
++                // low end (bass drum) is generally the best visual aid for beat matching, so give it priority over high/mid.
++                frequencyColour = Interpolation.ValueAt(points[i].LowIntensity / lowMax, frequencyColour, lowColour, 0, 1);
++
++                colour = DrawColourInfo.Colour;
++                colour.ApplyChild(frequencyColour);
++                return colours[i] = colour;
++            }
++
+             private IVertexBatch<TexturedVertex2D>? vertexBatch;
+ 
+             protected override void Draw(IRenderer renderer)
+@@ -342,22 +379,19 @@ protected override void Draw(IRenderer renderer)
+                 int startIndex = (int)Math.Clamp(localMaskingRectangle.Left / separation, 0, points.Count - 1);
+                 int endIndex = (int)Math.Clamp(localMaskingRectangle.Right / separation + 1, 0, points.Count - 1);
+ 
++                if (vertexBatch is GLVertexBatch streamed && texture.WrapModeS != WrapMode.ClampToEdge && texture.WrapModeT != WrapMode.ClampToEdge && renderer.BindTexture(texture))
++                {
++                    drawPoints(streamed, startIndex, endIndex, separation, localInflationAmount, renderer.BackbufferDepth);
++                    shader.Unbind();
++                    return;
++                }
++
+                 for (int i = startIndex; i < endIndex; i++)
+                 {
+                     float leftX = i * separation;
+                     float rightX = (i + 1) * separation;
+ 
+-                    Color4 frequencyColour = baseColour;
+-
+-                    // colouring is applied in the order of interest to a viewer.
+-                    frequencyColour = Interpolation.ValueAt(points[i].MidIntensity / midMax, frequencyColour, midColour, 0, 1);
+-                    // high end (cymbal) can help find beat, so give it priority over mids.
+-                    frequencyColour = Interpolation.ValueAt(points[i].HighIntensity / highMax, frequencyColour, highColour, 0, 1);
+-                    // low end (bass drum) is generally the best visual aid for beat matching, so give it priority over high/mid.
+-                    frequencyColour = Interpolation.ValueAt(points[i].LowIntensity / lowMax, frequencyColour, lowColour, 0, 1);
+-
+-                    ColourInfo finalColour = DrawColourInfo.Colour;
+-                    finalColour.ApplyChild(frequencyColour);
++                    ColourInfo finalColour = getColour(i);
+ 
+                     float height = drawSize.Y / 2;
+ 
+@@ -377,6 +411,38 @@ protected override void Draw(IRenderer renderer)
+                 shader.Unbind();
+             }
+ 
++            /// <summary>Does the same as the loop above, but only once for whatever two neighbouring points have in common.</summary>
++            private void drawPoints(GLVertexBatch batch, int start, int end, float separation, Vector2 localInflationAmount, float depth)
++            {
++                RectangleF texRect = texture!.FullTextureRect;
++                Matrix3 matrix = DrawInfo.Matrix;
++                float height = drawSize.Y / 2;
++
++                var point = points![start];
++                Vector2 left = new Vector2(start * separation, height - point.AmplitudeLeft * height);
++                Vector2 top = Vector2Extensions.Transform(left, matrix);
++                Vector2 bottom = Vector2Extensions.Transform(new Vector2(left.X, height + point.AmplitudeRight * height), matrix);
++
++                for (int i = start; i < end; i++)
++                {
++                    point = points[i + 1];
++                    float x = (i + 1) * separation;
++                    Vector2 nextTop = Vector2Extensions.Transform(new Vector2(x, height - point.AmplitudeLeft * height), matrix);
++                    Vector2 nextBottom = Vector2Extensions.Transform(new Vector2(x, height + point.AmplitudeRight * height), matrix);
++
++                    Quad quad = new Quad(top, nextTop, bottom, nextBottom);
++                    top = nextTop;
++                    bottom = nextBottom;
++
++                    Vector2 size = quad.Size;
++                    if (size.X == 0 || size.Y == 0)
++                        continue;
++
++                    Vector2 inflation = new Vector2(localInflationAmount.X / size.X * texRect.Width, localInflationAmount.Y / size.Y * texRect.Height);
++                    QuadWriter.Write(batch, quad, getColour(i), texRect.Inflate(inflation), texRect, inflation, depth);
++                }
++            }
++
+             protected override void Dispose(bool isDisposing)
+             {
+                 base.Dispose(isDisposing);

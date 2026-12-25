@@ -1,0 +1,23 @@
+diff --git a/osu.Game/Rulesets/Edit/ComposerDistanceSnapProvider.cs b/osu.Game/Rulesets/Edit/ComposerDistanceSnapProvider.cs
+index b228255dcabf..e35c1bfb516c 100644
+--- a/osu.Game/Rulesets/Edit/ComposerDistanceSnapProvider.cs
++++ b/osu.Game/Rulesets/Edit/ComposerDistanceSnapProvider.cs
+@@ -165,10 +165,18 @@ public void AttachToToolbox(ExpandingToolboxContainer toolboxContainer)
+ 
+         public abstract double ReadCurrentDistanceSnap(HitObject before, HitObject after);
+ 
++        private long lastSnapUpdate;
++
+         protected override void Update()
+         {
+             base.Update();
+ 
++            // This is only about what a button says, which doesn't have to be worked out for every single frame.
++            if (Environment.TickCount64 - lastSnapUpdate < 30)
++                return;
++
++            lastSnapUpdate = Environment.TickCount64;
++
+             (HitObject before, HitObject after)? objects = getObjectsOnEitherSideOfCurrentTime();
+ 
+             double currentSnap = objects == null

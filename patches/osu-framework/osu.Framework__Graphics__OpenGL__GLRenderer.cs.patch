@@ -1,0 +1,52 @@
+diff --git a/osu.Framework/Graphics/OpenGL/GLRenderer.cs b/osu.Framework/Graphics/OpenGL/GLRenderer.cs
+index 207d75d3be29..a9c4df01b4d8 100644
+--- a/osu.Framework/Graphics/OpenGL/GLRenderer.cs
++++ b/osu.Framework/Graphics/OpenGL/GLRenderer.cs
+@@ -266,31 +266,31 @@ protected override void ClearImplementation(ClearInfo clearInfo)
+         public override void DrawVerticesImplementation(PrimitiveTopology topology, int vertexStart, int verticesCount)
+         {
+             var glShader = (GLShader)Shader!;
+-            int currentUniformBinding = 0;
+-            int currentStorageBinding = 0;
+ 
+             foreach ((string name, IGLUniformBuffer buffer) in boundUniformBuffers)
+             {
+                 if (glShader.GetUniformBlockIndex(name) is not int index)
+                     continue;
+ 
+-                buffer.Flush();
++                // The same shader always uses the same bindings, so that recordings can be repeated.
++                glShader.SetUniformBlockBinding(index, index);
+ 
+-                if (buffer is IGLShaderStorageBufferObject && UseStructuredBuffers)
+-                {
+-                    GL4.GL.ShaderStorageBlockBinding(glShader, index, currentStorageBinding);
+-                    GL4.GL.BindBufferBase(GL4.BufferRangeTarget.ShaderStorageBuffer, currentStorageBinding, buffer.Id);
+-                    currentStorageBinding++;
+-                }
+-                else
+-                {
+-                    GL.UniformBlockBinding(glShader, index, currentUniformBinding);
+-                    GL.BindBufferBase(BufferRangeTarget.UniformBuffer, currentUniformBinding, buffer.Id);
+-                    currentUniformBinding++;
+-                }
++                ((IStreamedUniformBuffer)buffer).Bind(index);
+             }
+ 
+-            GL.DrawElements(GLUtils.ToPrimitiveType(topology), verticesCount, DrawElementsType.UnsignedShort, vertexStart * sizeof(ushort));
++            if (drawingQuads)
++                GL.DrawElements(GLUtils.ToPrimitiveType(topology), verticesCount, DrawElementsType.UnsignedShort, vertexStart * sizeof(ushort));
++            else
++                GL.DrawArrays(GLUtils.ToPrimitiveType(topology), vertexStart, verticesCount);
++        }
++
++        private bool drawingQuads;
++
++        /// <summary>Draws from the vertex array which is currently bound, with the indices of quads or none.</summary>
++        internal void DrawStream(PrimitiveTopology topology, int start, int count, bool quads)
++        {
++            drawingQuads = quads;
++            DrawVertices(topology, start, count);
+         }
+ 
+         protected override void SetScissorStateImplementation(bool enabled)

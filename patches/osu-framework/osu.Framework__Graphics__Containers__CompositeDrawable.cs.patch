@@ -1,0 +1,319 @@
+diff --git a/osu.Framework/Graphics/Containers/CompositeDrawable.cs b/osu.Framework/Graphics/Containers/CompositeDrawable.cs
+index ec33d1a1108f..8888cb5966b6 100644
+--- a/osu.Framework/Graphics/Containers/CompositeDrawable.cs
++++ b/osu.Framework/Graphics/Containers/CompositeDrawable.cs
+@@ -249,11 +249,9 @@ private void loadComponents<TLoadable>(List<TLoadable> components, IReadOnlyDepe
+         [BackgroundDependencyLoader(true)]
+         private void load(ShaderManager shaders, CancellationToken? cancellation)
+         {
+-            // TODO: The following code is more correct, but leads to a performance degradation. Needs further investigation as to why this is the case.
+-            // Also, see disabled tests in `TestSceneCompositeDrawable`.
+-            //
+-            // hasCustomDrawNode = GetType().GetMethod(nameof(CreateDrawNode), BindingFlags.Instance | BindingFlags.NonPublic)?.DeclaringType != typeof(CompositeDrawable);
+-            hasCustomDrawNode = GetType().GetMethod(nameof(CreateDrawNode))?.DeclaringType != typeof(CompositeDrawable);
++            // Upstream looks for a public method and thus never finds any, meaning that nothing is ever flattened. That's because of flattening having
++            // been slower there, which must be about the buffers of vertices that are replaced here.
++            hasCustomDrawNode = !SleepTraits.HasDefaultCompositeDrawNode;
+ 
+             Shader ??= shaders?.Load(VertexShaderDescriptor.TEXTURE_2, FragmentShaderDescriptor.TEXTURE);
+ 
+@@ -510,6 +508,8 @@ protected internal virtual bool RemoveInternal(Drawable drawable, bool disposeIm
+                     ChildDied?.Invoke(drawable);
+                 }
+ 
++                childrenChanged();
++
+                 if (drawable.LoadState >= LoadState.Ready && drawable.Parent != this)
+                     throw new InvalidOperationException($@"Removed a drawable ({drawable}) whose parent was not this ({this}), but {drawable.Parent}.");
+ 
+@@ -560,6 +560,7 @@ protected internal virtual void ClearInternal(bool disposeChildren = true)
+ 
+             internalChildren.Clear();
+             aliveInternalChildren.Clear();
++            childrenChanged();
+             RequestsNonPositionalInputSubTree = RequestsNonPositionalInput;
+             RequestsPositionalInputSubTree = RequestsPositionalInput;
+ 
+@@ -607,6 +608,7 @@ protected virtual void AddInternal(Drawable drawable)
+             }
+ 
+             internalChildren.Add(drawable);
++            childrenChanged();
+ 
+             if (AutoSizeAxes != Axes.None)
+                 Invalidate(Invalidation.RequiredParentSizeToFit, InvalidationSource.Child);
+@@ -657,6 +659,7 @@ protected internal void ChangeInternalChildDepth(Drawable child, float newDepth)
+             if (aliveIndex >= 0) // re-add if it used to be in aliveInternalChildren
+                 aliveInternalChildren.Add(child);
+ 
++            childrenChanged();
+             ChildDepthChanged?.Invoke(child);
+         }
+ 
+@@ -672,6 +675,7 @@ protected internal void SortInternal()
+ 
+             internalChildren.Sort();
+             aliveInternalChildren.Sort();
++            childrenChanged();
+         }
+ 
+         #endregion
+@@ -721,18 +725,35 @@ protected virtual bool UpdateChildrenLife()
+         /// <returns>Whether any child's alive state has changed.</returns>
+         protected virtual bool CheckChildrenLife()
+         {
++            if (isChildrenLifeSettled)
++                return false;
++
+             bool anyAliveChanged = false;
++            bool isSettled = true;
+ 
+             for (int i = 0; i < internalChildren.Count; i++)
+             {
+-                var state = checkChildLife(internalChildren[i]);
++                Drawable child = internalChildren[i];
++
++                // By far the most common case.
++                if (child.IsAlive && child.ShouldBeAlive)
++                {
++                    isSettled = isSettled && child.HasSettledLife;
++                    continue;
++                }
++
++                isSettled = false;
+ 
+-                anyAliveChanged |= state.HasFlagFast(ChildLifeStateChange.MadeAlive) || state.HasFlagFast(ChildLifeStateChange.MadeDead);
++                var state = checkChildLife(child);
+ 
+-                if (state.HasFlagFast(ChildLifeStateChange.Removed))
++                anyAliveChanged |= (state & (ChildLifeStateChange.MadeAlive | ChildLifeStateChange.MadeDead)) != 0;
++
++                if ((state & ChildLifeStateChange.Removed) != 0)
+                     i--;
+             }
+ 
++            isChildrenLifeSettled = isSettled;
++
+             FrameStatistics.Add(StatisticsCounterType.CCL, internalChildren.Count);
+ 
+             return anyAliveChanged;
+@@ -818,6 +839,8 @@ protected void MakeChildAlive(Drawable child)
+ 
+             aliveInternalChildren.Add(child);
+             child.IsAlive = true;
++            child.IsAsleep = false;
++            childrenChanged();
+ 
+             ChildBecameAlive?.Invoke(child);
+ 
+@@ -842,6 +865,7 @@ protected bool MakeChildDead(Drawable child)
+             {
+                 aliveInternalChildren.Remove(child);
+                 child.IsAlive = false;
++                childrenChanged();
+ 
+                 ChildDied?.Invoke(child);
+             }
+@@ -910,6 +934,9 @@ internal override void UpdateClock(IFrameBasedClock clock)
+ 
+         public override bool UpdateSubTree()
+         {
++            if (updateLimit != UpdateLimit.None && skipUpdate())
++                return true;
++
+             if (!base.UpdateSubTree()) return false;
+ 
+             // We update our children's life even if we are invisible.
+@@ -935,10 +962,7 @@ public override bool UpdateSubTree()
+                 }
+             }
+             else
+-            {
+-                for (int i = 0; i < aliveInternalChildren.Count; ++i)
+-                    updateChild(aliveInternalChildren[i]);
+-            }
++                updateAwakeChildren();
+ 
+             if (schedulerAfterChildren != null)
+             {
+@@ -966,6 +990,14 @@ private void updateChild(Drawable c)
+         /// <returns>Whether masking calculations have taken place.</returns>
+         public override bool UpdateSubTreeMasking()
+         {
++            if (updateSkipped && updateLimit == UpdateLimit.Everything)
++            {
++                areChildrenMaskingClean = false;
++                return true;
++            }
++
++            areChildrenMaskingClean = true;
++
+             if (!base.UpdateSubTreeMasking())
+                 return false;
+ 
+@@ -976,22 +1008,17 @@ public override bool UpdateSubTreeMasking()
+                 return true;
+ 
+             if (RequiresChildrenUpdate)
+-            {
+-                for (int i = 0; i < aliveInternalChildren.Count; i++)
+-                    aliveInternalChildren[i].UpdateSubTreeMasking();
+-            }
++                updateChildrenMasking();
++            else
++                areChildrenMaskingClean = false;
+ 
+             return true;
+         }
+ 
+         protected override bool ComputeIsMaskedAway(RectangleF maskingBounds)
+         {
+-            if (!CanBeFlattened)
+-                return base.ComputeIsMaskedAway(maskingBounds);
+-
+-            // The masking check is overly expensive (requires creation of ScreenSpaceDrawQuad)
+-            // when only few children exist.
+-            return aliveInternalChildren.Count >= amount_children_required_for_masking_check && base.ComputeIsMaskedAway(maskingBounds);
++            // Skipping this for whatever is flattened would lead to more being updated, and it's only done after invalidations anyway.
++            return base.ComputeIsMaskedAway(maskingBounds);
+         }
+ 
+         /// <summary>
+@@ -1147,71 +1174,23 @@ protected set
+             // Custom draw nodes may provide custom drawing procedures.
+             && !hasCustomDrawNode
+             // Composites with local vertex batches require their own draw node.
+-            && !ForceLocalVertexBatch;
+-
+-        private const int amount_children_required_for_masking_check = 2;
+-
+-        /// <summary>
+-        /// This function adds all children's <see cref="DrawNode"/>s to a target List, flattening the children of certain types
+-        /// of <see cref="CompositeDrawable"/> subtrees for optimization purposes.
+-        /// </summary>
+-        /// <param name="frame">The frame which <see cref="DrawNode"/>s should be generated for.</param>
+-        /// <param name="treeIndex">The index of the currently in-use <see cref="DrawNode"/> tree.</param>
+-        /// <param name="forceNewDrawNode">Whether the creation of a new <see cref="DrawNode"/> should be forced, rather than re-using an existing <see cref="DrawNode"/>.</param>
+-        /// <param name="j">The running index into the target List.</param>
+-        /// <param name="parentComposite">The <see cref="CompositeDrawable"/> whose children's <see cref="DrawNode"/>s to add.</param>
+-        /// <param name="target">The target list to fill with DrawNodes.</param>
+-        private static void addFromComposite(ulong frame, int treeIndex, bool forceNewDrawNode, ref int j, CompositeDrawable parentComposite, List<DrawNode> target)
+-        {
+-            SortedList<Drawable> children = parentComposite.aliveInternalChildren;
+-
+-            for (int i = 0; i < children.Count; ++i)
+-            {
+-                Drawable drawable = children[i];
+-
+-                if (!drawable.IsLoaded)
+-                    continue;
+-
+-                if (!drawable.IsProxy)
+-                {
+-                    if (!drawable.IsPresent)
+-                        continue;
+-
+-                    if (drawable.IsMaskedAway)
+-                        continue;
+-
+-                    CompositeDrawable composite = drawable as CompositeDrawable;
+-
+-                    if (composite?.CanBeFlattened == true)
+-                    {
+-                        addFromComposite(frame, treeIndex, forceNewDrawNode, ref j, composite, target);
+-                        continue;
+-                    }
+-                }
+-
+-                DrawNode next = drawable.GenerateDrawNodeSubtree(frame, treeIndex, forceNewDrawNode);
+-                if (next == null)
+-                    continue;
+-
+-                if (drawable.HasProxy)
+-                    drawable.ValidateProxyDrawNode(treeIndex, frame);
+-                else
+-                {
+-                    if (j < target.Count)
+-                        target[j] = next;
+-                    else
+-                        target.Add(next);
+-                    j++;
+-                }
+-            }
+-        }
++            && !ForceLocalVertexBatch
++            && updateLimit != UpdateLimit.Everything;
+ 
+         internal override DrawNode GenerateDrawNodeSubtree(ulong frame, int treeIndex, bool forceNewDrawNode)
+         {
++            areChildrenDrawClean = true;
++
+             // No need for a draw node at all if there are no children and we are not glowing.
+             if (aliveInternalChildren.Count == 0 && CanBeFlattened)
+                 return null;
+ 
++            if (updateSkipped && updateLimit == UpdateLimit.Everything && lastDrawNode != null && !forceNewDrawNode)
++            {
++                areChildrenDrawClean = false;
++                return lastDrawNode;
++            }
++
+             DrawNode node = base.GenerateDrawNodeSubtree(frame, treeIndex, forceNewDrawNode);
+ 
+             if (!(node is ICompositeDrawNode cNode))
+@@ -1221,13 +1200,22 @@ internal override DrawNode GenerateDrawNodeSubtree(ulong frame, int treeIndex, b
+ 
+             if (cNode.AddChildDrawNodes)
+             {
++                // Whatever is in another list can't be used.
++                drawNodesGeneration += cNode.Children == lastDrawNodes ? 1ul : 2ul;
++                lastDrawNodes = cNode.Children;
++
+                 int j = 0;
+-                addFromComposite(frame, treeIndex, forceNewDrawNode, ref j, this, cNode.Children);
++                areChildrenDrawClean = addDrawNodes(frame, treeIndex, forceNewDrawNode, ref j, this, cNode.Children);
+ 
+                 if (j < cNode.Children.Count)
+                     cNode.Children.RemoveRange(j, cNode.Children.Count - j);
+             }
++            else
++                areChildrenDrawClean = false;
+ 
++            lastDrawNode = node;
++            if (node is CompositeDrawableDrawNode changed)
++                changed.Version++;
+             return node;
+         }
+ 
+@@ -1276,7 +1264,10 @@ public override void ClearTransformsAfter(double time, bool propagateChildren =
+             base.ClearTransformsAfter(time, propagateChildren, targetMember);
+ 
+             if (AutoSizeAxes != Axes.None && AutoSizeDuration > 0)
++            {
+                 childrenSizeDependencies.Invalidate();
++                Wake();
++            }
+ 
+             if (!propagateChildren)
+                 return;
+@@ -1810,7 +1801,10 @@ protected set
+                 if (value == Axes.None)
+                     childrenSizeDependencies.Validate();
+                 else
++                {
+                     childrenSizeDependencies.Invalidate();
++                    Wake();
++                }
+ 
+                 OnSizingChanged();
+             }
+@@ -1958,6 +1952,9 @@ private void updateAutoSize()
+ 
+         private void updateChildrenSizeDependencies()
+         {
++            if (childrenSizeDependencies.IsValid)
++                return;
++
+             isComputingChildrenSizeDependencies = true;
+ 
+             try

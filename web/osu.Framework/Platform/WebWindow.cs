@@ -447,9 +447,7 @@ namespace osu.Framework.Platform.Web
         public int? BackbufferFramebuffer => null;
 
         // The canvas is presented on returning to the browser, and there's only ever one context.
-        public void SwapBuffers()
-        {
-        }
+        public void SwapBuffers() => osuTK.Graphics.ES30.GL.Submit();
 
         public void CreateContext()
         {

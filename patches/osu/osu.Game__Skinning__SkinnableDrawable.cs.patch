@@ -1,0 +1,21 @@
+diff --git a/osu.Game/Skinning/SkinnableDrawable.cs b/osu.Game/Skinning/SkinnableDrawable.cs
+index 255aba94ae22..f7e940fbebb1 100644
+--- a/osu.Game/Skinning/SkinnableDrawable.cs
++++ b/osu.Game/Skinning/SkinnableDrawable.cs
+@@ -89,6 +89,7 @@ protected override void SkinChanged(ISkinSource skin)
+             }
+ 
+             scaling.Invalidate();
++            Wake();
+ 
+             if (CentreComponent)
+             {
+@@ -99,6 +100,8 @@ protected override void SkinChanged(ISkinSource skin)
+             InternalChild = Drawable;
+         }
+ 
++        protected override bool CanSleep => base.CanSleep && scaling.IsValid;
++
+         protected override void Update()
+         {
+             base.Update();

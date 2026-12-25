@@ -1,0 +1,32 @@
+diff --git a/osu.Framework/Graphics/Pooling/PoolableDrawable.cs b/osu.Framework/Graphics/Pooling/PoolableDrawable.cs
+index d5e8f831b9de..340b8741b2b0 100644
+--- a/osu.Framework/Graphics/Pooling/PoolableDrawable.cs
++++ b/osu.Framework/Graphics/Pooling/PoolableDrawable.cs
+@@ -56,6 +56,7 @@ public void Return()
+             // supports use of PooledDrawables outside of a pooled scenario without special handling.
+             pool?.Return(this);
+             waitingForPrepare = false;
++            MarkDirty(true);
+         }
+ 
+         /// <summary>
+@@ -103,14 +104,19 @@ internal void Assign()
+ 
+             // prepare call is performed on Update() as it may contain user code dependent on the clock being updated.
+             waitingForPrepare = true;
++            Wake();
++            MarkDirty(true);
+         }
+ 
++        protected internal override bool CanSleep => base.CanSleep && !waitingForPrepare;
++
+         protected override void Update()
+         {
+             if (waitingForPrepare)
+             {
+                 PrepareForUse();
+                 waitingForPrepare = false;
++                MarkDirty(true);
+             }
+ 
+             base.Update();

@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Screens/Edit/Editor.cs b/osu.Game/Screens/Edit/Editor.cs
+index 353585a538f8..0fd8da67c48c 100644
+--- a/osu.Game/Screens/Edit/Editor.cs
++++ b/osu.Game/Screens/Edit/Editor.cs
+@@ -370,6 +370,7 @@ private void load(OsuConfigManager config)
+                     new Container
+                     {
+                         Name = "Top bar",
++                        UpdateLimit = UpdateLimit.Everything,
+                         RelativeSizeAxes = Axes.X,
+                         Height = 40,
+                         Children = new Drawable[]

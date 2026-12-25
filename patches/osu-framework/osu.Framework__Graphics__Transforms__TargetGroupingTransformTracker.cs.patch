@@ -1,0 +1,65 @@
+diff --git a/osu.Framework/Graphics/Transforms/TargetGroupingTransformTracker.cs b/osu.Framework/Graphics/Transforms/TargetGroupingTransformTracker.cs
+index 235c80288c4a..5aa45812dffc 100644
+--- a/osu.Framework/Graphics/Transforms/TargetGroupingTransformTracker.cs
++++ b/osu.Framework/Graphics/Transforms/TargetGroupingTransformTracker.cs
+@@ -60,8 +60,20 @@ public TargetGroupingTransformTracker(Transformable transformable, string target
+         [CanBeNull]
+         private HashSet<string> appliedToEndReverts;
+ 
++        /// <summary>
++        /// Until when nothing is going to happen as long as time moves forward, with all transforms being either completed or yet to start.
++        /// </summary>
++        private double idleUntil = double.NegativeInfinity;
++
+         public void UpdateTransforms(in double time, bool rewinding)
+         {
++            if (!rewinding && time < idleUntil)
++                return;
++
++            idleUntil = double.NegativeInfinity;
++            double nextStart = double.PositiveInfinity;
++            bool anyRunning = false, changed = false;
++
+             if (rewinding && !transformable.RemoveCompletedTransforms)
+             {
+                 resetLastAppliedCache();
+@@ -116,7 +128,10 @@ public void UpdateTransforms(in double time, bool rewinding)
+                 bool flushAppliedCache = false;
+ 
+                 if (time < t.StartTime)
++                {
++                    nextStart = t.StartTime;
+                     break;
++                }
+ 
+                 if (!t.Applied)
+                 {
+@@ -203,6 +218,9 @@ public void UpdateTransforms(in double time, bool rewinding)
+                     }
+                 }
+ 
++                anyRunning |= !t.AppliedToEnd;
++                changed |= flushAppliedCache;
++
+                 if (flushAppliedCache)
+                     resetLastAppliedCache();
+                 // if this transform is applied to end, we can be sure that all previous transforms have been completed.
+@@ -210,6 +228,9 @@ public void UpdateTransforms(in double time, bool rewinding)
+                     setLastAppliedIndex(t.TargetMember, i + 1);
+             }
+ 
++            if (!anyRunning && !changed)
++                idleUntil = nextStart;
++
+             invokePendingRemovalActions();
+         }
+ 
+@@ -386,6 +407,8 @@ private void setLastAppliedIndex(string targetMember, int index)
+         /// </summary>
+         private void resetLastAppliedCache()
+         {
++            idleUntil = double.NegativeInfinity;
++
+             foreach (string tracked in targetMembers)
+                 lastAppliedTransformIndices[tracked] = 0;
+         }

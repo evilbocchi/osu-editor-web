@@ -52,6 +52,7 @@ namespace osu.Framework.Platform.Web
         public void RunFrame()
         {
             double start = Js.Now();
+            FrameTime.Advance(start);
 
             Bass.Pump();
             webWindow?.RunFrame();

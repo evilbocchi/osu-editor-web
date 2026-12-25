@@ -1,0 +1,26 @@
+diff --git a/osu.Game/Screens/Edit/EditorChangeHandler.cs b/osu.Game/Screens/Edit/EditorChangeHandler.cs
+index 3f012da478c5..68d8122823cf 100644
+--- a/osu.Game/Screens/Edit/EditorChangeHandler.cs
++++ b/osu.Game/Screens/Edit/EditorChangeHandler.cs
+@@ -32,11 +32,19 @@ public string CurrentStateHash
+             {
+                 ensureStateSaved();
+ 
+-                using (var stream = new MemoryStream(savedStates[currentState]))
+-                    return stream.ComputeSHA2Hash();
++                // The editor asks for this every frame. States are never modified, so there's only something to do when moving to another.
++                if (currentHash != null && hashedState == savedStates[currentState])
++                    return currentHash;
++
++                hashedState = savedStates[currentState];
++                using (var stream = new MemoryStream(hashedState))
++                    return currentHash = stream.ComputeSHA2Hash();
+             }
+         }
+ 
++        private byte[]? hashedState;
++        private string? currentHash;
++
+         private bool isRestoring;
+ 
+         public const int MAX_SAVED_STATES = 50;

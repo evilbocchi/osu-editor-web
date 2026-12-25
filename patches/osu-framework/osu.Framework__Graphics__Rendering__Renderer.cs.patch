@@ -1,0 +1,19 @@
+diff --git a/osu.Framework/Graphics/Rendering/Renderer.cs b/osu.Framework/Graphics/Rendering/Renderer.cs
+index 6fb1b4034414..745a271e95dd 100644
+--- a/osu.Framework/Graphics/Rendering/Renderer.cs
++++ b/osu.Framework/Graphics/Rendering/Renderer.cs
+@@ -804,6 +804,14 @@ public bool BindTexture(Texture texture, int unit, WrapMode? wrapModeS, WrapMode
+                 return true;
+             }
+ 
++            // Anything there was to upload has been when binding it for the first time in this frame.
++            if (lastActiveTextureUnit == unit && ReferenceEquals(lastBoundTexture[unit], texture.NativeTexture))
++            {
++                setWrapMode(wrapModeS ?? texture.WrapModeS, wrapModeT ?? texture.WrapModeT);
++                lastBoundTextureIsAtlas[unit] = texture.IsAtlasTexture;
++                return true;
++            }
++
+             texture.NativeTexture.Upload();
+ 
+             bool didBind = BindTexture(texture.NativeTexture, unit, wrapModeS ?? texture.WrapModeS, wrapModeT ?? texture.WrapModeT);

@@ -1,0 +1,34 @@
+diff --git a/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableSliderRepeat.cs b/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableSliderRepeat.cs
+index 8205483f826c..5531ed2efd0a 100644
+--- a/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableSliderRepeat.cs
++++ b/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableSliderRepeat.cs
+@@ -162,17 +162,27 @@ public void UpdateSnakingPosition(Vector2 start, Vector2 end)
+ 
+         #region FOR EDITOR USE ONLY, DO NOT USE FOR ANY OTHER PURPOSE
+ 
++        private bool accentColourOverridden;
++
+         internal void SuppressHitAnimations()
+         {
+             UpdateState(ArmedState.Idle);
+-            UpdateComboColour();
+ 
+             // This method is called every frame in editor contexts, thus the lack of need for transforms.
+ 
+             bool hit = Time.Current >= HitStateUpdateTime;
+ 
+-            if (hit)
++            if (!hit)
++            {
++                // Looking up the colour is expensive, and it's kept up to date by itself other than for what is done below.
++                if (accentColourOverridden)
++                    UpdateComboColour();
++                accentColourOverridden = false;
++            }
++            else
+             {
++                accentColourOverridden = true;
++
+                 // More or less matches stable (see https://github.com/peppy/osu-stable-reference/blob/bb57924c1552adbed11ee3d96cdcde47cf96f2b6/osu!/GameplayElements/HitObjects/Osu/HitCircleOsu.cs#L336-L338)
+                 AccentColour.Value = Color4.White;
+                 Alpha = Interpolation.ValueAt(Time.Current, 1f, 0f, HitStateUpdateTime, HitStateUpdateTime + 700);

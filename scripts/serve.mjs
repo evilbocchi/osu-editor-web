@@ -17,7 +17,7 @@ const types = {
 };
 
 export function serve(port = 0) {
-    const root = join(import.meta.dirname, '../dist');
+    const root = process.env.DIST ?? join(import.meta.dirname, '../dist');
 
     const server = createServer((request, response) => {
         let path = join(root, normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname)));

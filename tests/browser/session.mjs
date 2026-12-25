@@ -18,14 +18,15 @@ export class Session {
     errors = [];
     requests = new Set();
 
-    static async create() {
+    static async create({ viewport = { width: 1280, height: 720 }, ...launch } = {}) {
         const session = new Session();
         session.server = await serve();
         session.origin = `http://localhost:${session.server.address().port}`;
         session.browser = await chromium.launch({
             args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+            ...launch,
         });
-        session.context = await session.browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+        session.context = await session.browser.newContext({ viewport, acceptDownloads: true });
         await session.context.addInitScript(recordAudio);
         return session;
     }
@@ -84,14 +85,18 @@ export class Session {
     /** Clicks some text once it can be seen (and isn't moving any more). */
     async click(text, options) {
         const end = Date.now() + TIMEOUT;
-        let previous = '';
+        let previous = '', since = 0;
         while (Date.now() < end) {
-            const position = await this.#worker.evaluate(text => self.inspect.Find(text), text);
-            if (position !== '' && position === previous) {
+            // Positions only change with frames, which can be far apart without a graphics card, so a frame has to have passed without one.
+            const [position, frame] = await this.#worker.evaluate(text => [self.inspect.Find(text), JSON.parse(self.inspect.Describe())[12] ?? 0], text);
+            if (position !== '' && position === previous && frame > since) {
                 await this.clickAt(...position.split(',').map(Number), options);
                 return;
             }
-            previous = position;
+            if (position !== previous) {
+                previous = position;
+                since = frame;
+            }
             await this.page.waitForTimeout(150);
         }
         await this.screenshot('timeout');
