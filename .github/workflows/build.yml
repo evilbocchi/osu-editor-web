@@ -44,9 +44,9 @@ jobs:
         with:
           path: dist
 
-  # Only when asked for, and once Pages is set to be deployed from GitHub Actions in the settings of the repository.
+  # Deploys on pushes to main (or manual dispatch with deploy=true), once Pages is set to GitHub Actions.
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy)
     needs: build
     runs-on: ubuntu-latest
     permissions:
