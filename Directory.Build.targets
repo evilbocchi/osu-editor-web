@@ -30,7 +30,7 @@
     <!-- Files in web/<project>/Replacements stand in for the upstream file with the same relative path. -->
     <WebReplacement Include="$(OsuWebRoot)web\osu.Framework\Replacements\**\*.cs" />
     <Compile Remove="@(WebReplacement->'$(MSBuildProjectDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Compile Include="$(OsuWebRoot)web\osu.Framework\**\*.cs" LinkBase="Web" />
+    <Compile Include="$(OsuWebRoot)web\osu.Framework\**\*.cs;$(OsuWebRoot)web\Shared\**\*.cs" LinkBase="Web" />
   </ItemGroup>
 
   <!-- osu.Game -->
@@ -39,11 +39,10 @@
     <PackageReference Remove="Realm" />
     <ProjectReference Include="$(OsuWebRoot)upstream\osu-framework\osu.Framework\osu.Framework.csproj" />
     <ProjectReference Include="$(OsuWebRoot)shims\Realm\Realm.csproj" />
-    <ProjectReference Include="$(OsuWebRoot)tools\RealmWeaver\RealmWeaver.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
 
     <WebReplacement Include="$(OsuWebRoot)web\osu.Game\Replacements\**\*.cs" />
     <Compile Remove="@(WebReplacement->'$(MSBuildProjectDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Compile Include="$(OsuWebRoot)web\osu.Game\**\*.cs" LinkBase="Web" />
+    <Compile Include="$(OsuWebRoot)web\osu.Game\**\*.cs;$(OsuWebRoot)web\Shared\**\*.cs" LinkBase="Web" />
   </ItemGroup>
 
   <!-- Source generators normally arrive transitively with the framework package, which is a project reference here. -->
@@ -56,13 +55,22 @@
   </PropertyGroup>
 
   <!-- Upstream uses Realm's Fody weaver to hook property access on models. This does the equivalent for the shim. -->
+  <PropertyGroup Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' == 'osu.Game'">
+    <WeaveModels>true</WeaveModels>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WeaveModels)' == 'true'">
+    <ProjectReference Include="$(OsuWebRoot)tools\RealmWeaver\RealmWeaver.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
   <Target Name="WeaveRealmModels"
           AfterTargets="CoreCompile"
-          BeforeTargets="CopyFilesToOutputDirectory;_CopyFilesMarkedCopyLocal"
-          Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' == 'osu.Game'"
+          BeforeTargets="CopyFilesToOutputDirectory"
+          Condition="'$(WeaveModels)' == 'true'"
           Inputs="@(IntermediateAssembly)"
           Outputs="$(IntermediateOutputPath)realm-weave.stamp">
-    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(OsuWebRoot)tools/RealmWeaver/bin/$(Configuration)/net10.0/RealmWeaver.dll&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot;" />
+    <ItemGroup>
+      <_RealmReference Include="@(ReferencePath)" Condition="'%(Filename)' == 'Realm'" />
+    </ItemGroup>
+    <Exec Command="dotnet &quot;$(OsuWebRoot)tools/RealmWeaver/bin/$(Configuration)/net10.0/RealmWeaver.dll&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot; &quot;@(_RealmReference)&quot;" />
     <Touch Files="$(IntermediateOutputPath)realm-weave.stamp" AlwaysCreate="true" />
   </Target>
 </Project>

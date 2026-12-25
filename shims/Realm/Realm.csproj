@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    An in-memory object database with the API of Realm .NET, as far as osu! makes use of it. The real one is backed by a native library which
+    isn't available for WebAssembly. See Store.cs for how it works.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Realm</AssemblyName>
+    <RootNamespace>Realms</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Realm.Tests" />
+  </ItemGroup>
+</Project>
