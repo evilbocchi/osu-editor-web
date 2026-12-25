@@ -76,7 +76,10 @@ async function start({ canvas, audioPort, debug }) {
     };
 
     const [runtime] = await Promise.all([
-        dotnet.withModuleConfig({
+        dotnet.withConfig({
+            // Only used by builds with the AOT profiler. See scripts/record-aot-profile.mjs.
+            aotProfilerOptions: { writeAt: 'OsuEditorWeb.Program::StopAotProfile', sendTo: 'OsuEditorWeb.Program::receiveAotProfile' },
+        }).withModuleConfig({
             onDownloadResourceProgress: (loaded, total) => {
                 progress.code = total > 0 ? loaded / total : 0;
                 reportProgress();
@@ -111,7 +114,7 @@ async function start({ canvas, audioPort, debug }) {
     resources.decompress = exports.OsuEditorWeb.Program.Decompress;
 
     if (debug)
-        Object.assign(self, { FS, runtime, filesystem, resources, host, inspect: exports.OsuEditorWeb.Inspection });
+        Object.assign(self, { FS, runtime, filesystem, resources, host, inspect: exports.OsuEditorWeb.Inspection, program: exports.OsuEditorWeb.Program });
 
     await runtime.runMain();
     filesystem.commit();

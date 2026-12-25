@@ -51,6 +51,8 @@ namespace OsuEditorWeb
                 WebEditor.UnsavedChanges.Value,
                 editor?.ChildrenOfType<EditorScreen>().FirstOrDefault(s => s.State.Value == Visibility.Visible)?.Type.ToString(),
                 Game.ChildrenOfType<Video>().Sum(v => v.FramesProcessed),
+                // Real time as of the same frame as the editor's, so that the two can be compared however long ago that frame was.
+                Game.Clock.CurrentTime,
             };
 
             return $"[{string.Join(',', values.Select(toJson))}]";

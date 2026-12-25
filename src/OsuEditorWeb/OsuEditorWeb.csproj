@@ -99,6 +99,16 @@
     <Message Importance="High" Text="Interpreting @(_AOT_InternalForceInterpretAssemblies->Count()) of @(_WasmAssembliesInternal->Count()) assemblies." />
   </Target>
 
+  <!-- Generic types used with types from other assemblies (Transform<Vector2>, vertex batches, ...) or created through reflection can't be
+       found by the compiler by itself, and would be interpreted every frame. tools/aot.profile lists those seen while running, as recorded by
+       scripts/record-aot-profile.mjs. It isn't passed as WasmAotProfilePath, which would compile nothing else. -->
+  <PropertyGroup>
+    <AotProfile>$(MSBuildThisFileDirectory)../../tools/aot.profile</AotProfile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RunAOTCompilation)' == 'true' And Exists('$(AotProfile)')">
+    <MonoAOTCompilerDefaultAotArguments Include="profile=$([System.IO.Path]::GetFullPath('$(AotProfile)'))" />
+  </ItemGroup>
+
   <!-- Swaps the resource assembly for the one which tools/Packager has taken all files out of. -->
   <Target Name="UsePackagedResources" AfterTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(AssetsDirectory)osu.Game.Resources.dll')" Text="Resources have not been packaged. Build using 'npm run build'." />

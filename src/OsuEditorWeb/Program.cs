@@ -39,6 +39,28 @@ namespace OsuEditorWeb
         [JSExport]
         internal static void RunFrame() => host!.RunFrame();
 
+        /// <summary>
+        /// Does nothing, but with <c>node scripts/build.mjs --profile-aot</c>, running it for the first time has the AOT profiler hand over what
+        /// it recorded to <see cref="receiveAotProfile"/>. See scripts/record-aot-profile.mjs.
+        /// </summary>
+        [JSExport]
+        internal static void StopAotProfile()
+        {
+        }
+
+        private static byte[]? aotProfile;
+
+        // Called by the AOT profiler, which needs this exact signature.
+        private static unsafe void receiveAotProfile(ref byte data, int length, string? _)
+        {
+            fixed (byte* pointer = &data)
+                aotProfile = new ReadOnlySpan<byte>(pointer, length).ToArray();
+        }
+
+        /// <returns>What the AOT profiler recorded, once <see cref="StopAotProfile"/> has been called.</returns>
+        [JSExport]
+        internal static byte[] TakeAotProfile() => aotProfile ?? Array.Empty<byte>();
+
         /// <summary>Decompresses a gzip-encoded resource part when fetched synchronously on demand.</summary>
         [JSExport]
         internal static byte[] Decompress(byte[] compressed)

@@ -64,8 +64,8 @@ step('plays the song in time', async () => {
     const first = await game.waitFor(s => s.running && s.time > 2000);
     assert.ok(await game.loudness(2000) > 0.01);
     const second = await game.state();
-    // The time only changes with each frame, which can be few without a graphics card.
-    const drift = second.time - first.time - (second.now - first.now);
+    // Both are as of the last frame, which can be long ago without a graphics card.
+    const drift = second.time - first.time - (second.frameTime - first.frameTime);
     assert.ok(Math.abs(drift) < 250, `time is off by ${drift} ms`);
     await game.press('Space');
     const stopped = await game.waitFor(s => !s.running);
