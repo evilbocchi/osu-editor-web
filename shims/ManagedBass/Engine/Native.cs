@@ -21,6 +21,9 @@ internal static unsafe partial class Native
     public static extern int bassweb_decode(byte* data, int length, NativeSound* sound);
 
     [DllImport(library)]
+    public static extern void bassweb_hash(byte* data, int length, UInt128* hash);
+
+    [DllImport(library)]
     public static extern void bassweb_free(IntPtr samples);
 
     [DllImport(library)]

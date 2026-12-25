@@ -171,6 +171,22 @@ void bassweb_free(int16_t* samples)
     free(samples);
 }
 
+// A 128-bit fingerprint to recognise files by. Speed is all that matters, as each of them comes from the user.
+void bassweb_hash(const uint8_t* data, int32_t length, uint64_t* out)
+{
+    uint64_t a = 0x9E3779B97F4A7C15ull ^ (uint64_t)length, b = 0xC2B2AE3D27D4EB4Full;
+    for (int32_t i = 0; i < length; i += 8) {
+        uint64_t word = 0;
+        memcpy(&word, data + i, length - i < 8 ? length - i : 8);
+        a = (a ^ word) * 0xFF51AFD7ED558CCDull;
+        a ^= a >> 32;
+        b = (b + word) * 0xC4CEB9FE1A85EC53ull;
+        b ^= b >> 29;
+    }
+    out[0] = a;
+    out[1] = b;
+}
+
 // Peak level per channel over a window, as BASS_ChannelGetLevelEx.
 void bassweb_level(const int16_t* samples, int32_t channels, int32_t frames, int32_t start, int32_t count, float* out_left, float* out_right)
 {

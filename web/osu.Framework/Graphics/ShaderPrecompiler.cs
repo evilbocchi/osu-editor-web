@@ -100,8 +100,9 @@ namespace osu.Framework.Graphics.Web
     /// </summary>
     internal class PrecompiledShaderStorage : NativeStorage
     {
-        public PrecompiledShaderStorage(string path)
-            : base(path)
+        // This signature is what upstream creates storages for subdirectories with.
+        public PrecompiledShaderStorage(string path, GameHost? host = null)
+            : base(path, host)
         {
         }
 
@@ -120,8 +121,9 @@ namespace osu.Framework.Graphics.Web
 
     internal class WebCacheStorage : NativeStorage
     {
-        public WebCacheStorage(string path)
-            : base(path)
+        // This signature is what upstream creates storages for subdirectories with.
+        public WebCacheStorage(string path, GameHost? host = null)
+            : base(path, host)
         {
         }
 

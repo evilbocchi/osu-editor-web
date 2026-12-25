@@ -315,8 +315,15 @@ export class PersistentFileSystem {
                 node.mode = attributes.mode;
             if (attributes.timestamp !== undefined)
                 node.timestamp = attributes.timestamp;
-            if (attributes.size !== undefined)
-                this.#resize(node, attributes.size);
+            if (attributes.size !== undefined) {
+                if (attributes.size < node.size)
+                    this.#shrink(node, attributes.size);
+                else {
+                    const previousSize = this.#resize(node, attributes.size);
+                    // The space may have been used by something else before.
+                    this.#zero(node, previousSize, attributes.size);
+                }
+            }
             this.#changed(node);
         },
 
@@ -391,6 +398,22 @@ export class PersistentFileSystem {
 
         node.size = size;
         return previousSize;
+    }
+
+    #shrink(node, size) {
+        const kept = size % PAGE;
+
+        if (kept === 0) {
+            this.#resize(node, size);
+            return;
+        }
+
+        // The end of the last remaining page may be written to next, but is still needed if this doesn't end up being committed.
+        const data = new Uint8Array(kept);
+        this.#locate(node, size - kept, kept, (at, done, length) => this.#handles.data.read(data.subarray(done, done + length), { at }));
+        this.#resize(node, size - kept);
+        this.#resize(node, size);
+        this.#locate(node, size - kept, kept, (at, done, length) => this.#handles.data.write(data.subarray(done, done + length), { at }));
     }
 
     /** Invokes a callback with the location of each contiguous part of a range. */

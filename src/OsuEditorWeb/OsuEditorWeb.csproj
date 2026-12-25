@@ -25,6 +25,7 @@
     <!-- Translations are part of the resource pack instead. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <WasmEnableThreads>false</WasmEnableThreads>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
     <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">false</RunAOTCompilation>
     <PublishTrimmed>false</PublishTrimmed>
     <CompressionEnabled>false</CompressionEnabled>

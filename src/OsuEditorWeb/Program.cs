@@ -20,6 +20,9 @@ namespace OsuEditorWeb
             // Same as osu.Desktop.
             AppDomain.CurrentDomain.SetData("REGEX_DEFAULT_MATCH_TIMEOUT", TimeSpan.FromMilliseconds(1000));
 
+            // Errors here are most likely not upstream's fault, so must not be sent to them.
+            Environment.SetEnvironmentVariable("OSU_DISABLE_ERROR_REPORTING", "1");
+
             WebResources.RegisterSatelliteAssemblies();
 
             // Rulesets are discovered by looking at which assemblies are loaded.

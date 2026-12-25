@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace ManagedBass.Engine;
 
 /// <summary>
@@ -38,9 +36,9 @@ internal sealed unsafe class Sound
 
     public static Sound? Open(ReadOnlySpan<byte> data)
     {
-        Span<byte> hash = stackalloc byte[16];
-        MD5.HashData(data, hash);
-        var key = MemoryMarshal.Read<UInt128>(hash);
+        UInt128 key;
+        fixed (byte* pointer = data)
+            Native.bassweb_hash(pointer, data.Length, &key);
 
         if (cache.TryGetValue(key, out var existing))
         {
