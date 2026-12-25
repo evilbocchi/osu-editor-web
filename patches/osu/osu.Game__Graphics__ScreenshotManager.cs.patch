@@ -1,0 +1,35 @@
+diff --git a/osu.Game/Graphics/ScreenshotManager.cs b/osu.Game/Graphics/ScreenshotManager.cs
+index df18ee1272f1..d559ea2ae94d 100644
+--- a/osu.Game/Graphics/ScreenshotManager.cs
++++ b/osu.Game/Graphics/ScreenshotManager.cs
+@@ -186,22 +186,17 @@ public void OnReleased(KeyBindingReleaseEvent<GlobalAction> e)
+                     // We need to wait for at most 3 draw nodes to be drawn, following which we can be assured at least one DrawNode has been generated/drawn with the set value
+                     const int frames_to_wait = 3;
+ 
+-                    int framesWaited = 0;
++                    var framesWaited = new TaskCompletionSource();
++                    int framesLeft = frames_to_wait;
+ 
+-                    using (ManualResetEventSlim framesWaitedEvent = new ManualResetEventSlim(false))
++                    ScheduledDelegate waitDelegate = host.DrawThread.Scheduler.AddDelayed(() =>
+                     {
+-                        ScheduledDelegate waitDelegate = host.DrawThread.Scheduler.AddDelayed(() =>
+-                        {
+-                            if (framesWaited++ >= frames_to_wait)
+-                                // ReSharper disable once AccessToDisposedClosure
+-                                framesWaitedEvent.Set();
+-                        }, 10, true);
+-
+-                        if (!framesWaitedEvent.Wait(1000))
+-                            throw new TimeoutException("Screenshot data did not arrive in a timely fashion");
++                        if (framesLeft-- <= 0)
++                            framesWaited.TrySetResult();
++                    }, 10, true);
+ 
+-                        waitDelegate.Cancel();
+-                    }
++                    await framesWaited.Task.ConfigureAwait(false);
++                    waitDelegate.Cancel();
+                 }
+ 
+                 using (Image<Rgba32>? image = await host.TakeScreenshotAsync().ConfigureAwait(false))

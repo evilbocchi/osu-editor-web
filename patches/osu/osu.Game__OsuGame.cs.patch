@@ -1,0 +1,74 @@
+diff --git a/osu.Game/OsuGame.cs b/osu.Game/OsuGame.cs
+index 9bef35b0ae1c..5c640f90d797 100644
+--- a/osu.Game/OsuGame.cs
++++ b/osu.Game/OsuGame.cs
+@@ -601,46 +601,46 @@ private void load()
+         /// Show a beatmap set as an overlay.
+         /// </summary>
+         /// <param name="setId">The set to display.</param>
+-        public void ShowBeatmapSet(int setId) => waitForReady(() => beatmapSetOverlay, _ => beatmapSetOverlay.FetchAndShowBeatmapSet(setId));
++        public void ShowBeatmapSet(int setId) => OpenUrlExternally($"/beatmapsets/{setId}");
+ 
+         /// <summary>
+         /// Show a user's profile as an overlay.
+         /// </summary>
+         /// <param name="user">The user to display.</param>
+-        public void ShowUser(IUser user) => waitForReady(() => userProfile, _ => userProfile.ShowUser(user));
++        public void ShowUser(IUser user) => OpenUrlExternally($"/users/{(user.OnlineID > 1 ? user.OnlineID : Uri.EscapeDataString(user.Username))}");
+ 
+         /// <summary>
+         /// Show a beatmap's set as an overlay, displaying the given beatmap.
+         /// </summary>
+         /// <param name="beatmapId">The beatmap to show.</param>
+-        public void ShowBeatmap(int beatmapId) => waitForReady(() => beatmapSetOverlay, _ => beatmapSetOverlay.FetchAndShowBeatmap(beatmapId));
++        public void ShowBeatmap(int beatmapId) => OpenUrlExternally($"/beatmaps/{beatmapId}");
+ 
+         /// <summary>
+         /// Shows the beatmap listing overlay, with the given <paramref name="query"/> in the search box.
+         /// </summary>
+         /// <param name="query">The query to search for.</param>
+-        public void SearchBeatmapSet(string query) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithSearch(query));
++        public void SearchBeatmapSet(string query) => OpenUrlExternally($"/beatmapsets?q={Uri.EscapeDataString(query)}");
+ 
+-        public void FilterBeatmapSetGenre(SearchGenre genre) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithGenreFilter(genre));
++        public void FilterBeatmapSetGenre(SearchGenre genre) => OpenUrlExternally($"/beatmapsets?g={(int)genre}");
+ 
+-        public void FilterBeatmapSetLanguage(SearchLanguage language) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithLanguageFilter(language));
++        public void FilterBeatmapSetLanguage(SearchLanguage language) => OpenUrlExternally($"/beatmapsets?l={(int)language}");
+ 
+         /// <summary>
+         /// Show a wiki's page as an overlay
+         /// </summary>
+         /// <param name="path">The wiki page to show</param>
+-        public void ShowWiki(string path) => waitForReady(() => wikiOverlay, _ => wikiOverlay.ShowPage(path));
++        public void ShowWiki(string path) => OpenUrlExternally($"/wiki/{path}");
+ 
+         /// <summary>
+         /// Show changelog listing overlay
+         /// </summary>
+-        public void ShowChangelogListing() => waitForReady(() => changelogOverlay, _ => changelogOverlay.ShowListing());
++        public void ShowChangelogListing() => OpenUrlExternally("/home/changelog");
+ 
+         /// <summary>
+         /// Show changelog's build as an overlay
+         /// </summary>
+         /// <param name="version">The build version, including stream suffix.</param>
+-        public void ShowChangelogBuild(string version) => waitForReady(() => changelogOverlay, _ => changelogOverlay.ShowBuild(version));
++        public void ShowChangelogBuild(string version) => OpenUrlExternally("/home/changelog");
+ 
+         /// <summary>
+         /// Joins a multiplayer or playlists room with the given <paramref name="id"/>.
+@@ -1501,12 +1501,7 @@ private void forwardGeneralLogToNotifications(LogEntry entry)
+ 
+             if (generalLogRecentCount < short_term_display_limit)
+             {
+-                LocalisableString message;
+-
+-                if (entry.Exception != null && IsDeployedBuild)
+-                    message = LocalisableString.Interpolate($"{entry.Message.Truncate(256)}\n\n{NotificationsStrings.ErrorAutomaticallyReported}");
+-                else
+-                    message = entry.Message.Truncate(256);
++                LocalisableString message = entry.Message.Truncate(256);
+ 
+                 Schedule(() => Notifications.Post(new SimpleErrorNotification
+                 {

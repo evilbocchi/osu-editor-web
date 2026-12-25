@@ -1,0 +1,14 @@
+diff --git a/osu.Game/Database/RealmDetachedBeatmapStore.cs b/osu.Game/Database/RealmDetachedBeatmapStore.cs
+index e8901f011d4c..1ba9642e4538 100644
+--- a/osu.Game/Database/RealmDetachedBeatmapStore.cs
++++ b/osu.Game/Database/RealmDetachedBeatmapStore.cs
+@@ -18,6 +18,9 @@ public partial class RealmDetachedBeatmapStore : BeatmapStore
+     {
+         private readonly ManualResetEventSlim loaded = new ManualResetEventSlim();
+ 
++        /// <summary>Whether <see cref="GetBeatmapSets"/> can return without waiting for the next frame, which it can't on a single thread.</summary>
++        internal bool Populated => loaded.IsSet;
++
+         private readonly BindableList<BeatmapSetInfo> detachedBeatmapSets = new BindableList<BeatmapSetInfo>();
+ 
+         private IDisposable? realmSubscription;

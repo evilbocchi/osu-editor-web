@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Overlays/SettingsOverlay.cs b/osu.Game/Overlays/SettingsOverlay.cs
+index a82db88021f5..3d5725212955 100644
+--- a/osu.Game/Overlays/SettingsOverlay.cs
++++ b/osu.Game/Overlays/SettingsOverlay.cs
+@@ -99,7 +99,6 @@ private void load(RulesetStore rulesets)
+             {
+                 new AudioSection(),
+                 new GraphicsSection(),
+-                new OnlineSection(),
+                 new MaintenanceSection(),
+                 new DebugSection()
+             });

@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Database/LegacyBeatmapExporter.cs b/osu.Game/Database/LegacyBeatmapExporter.cs
+index aa07057aa802..ddd3cf104de0 100644
+--- a/osu.Game/Database/LegacyBeatmapExporter.cs
++++ b/osu.Game/Database/LegacyBeatmapExporter.cs
+@@ -256,6 +256,7 @@ protected virtual void MutateBeatmap(BeatmapSetInfo beatmapSet, IBeatmap playabl
+             notification.CompletionText = NotificationsStrings.FileExportFinished(itemFilename);
+             notification.CompletionClickAction = () => ExportStorage.PresentFileExternally(filename);
+             notification.State = ProgressNotificationState.Completed;
++            ExportStorage.PresentFileExternally(filename);
+         });
+     }
+ }

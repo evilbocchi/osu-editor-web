@@ -1,0 +1,25 @@
+diff --git a/osu.Game/Screens/Select/NoResultsPlaceholder.cs b/osu.Game/Screens/Select/NoResultsPlaceholder.cs
+index cd38ce2f6c86..ab76db360169 100644
+--- a/osu.Game/Screens/Select/NoResultsPlaceholder.cs
++++ b/osu.Game/Screens/Select/NoResultsPlaceholder.cs
+@@ -32,7 +32,7 @@ public partial class NoResultsPlaceholder : VisibilityContainer
+         private BeatmapManager beatmaps { get; set; } = null!;
+ 
+         [Resolved]
+-        private FirstRunSetupOverlay? firstRunSetupOverlay { get; set; }
++        private Browser.WebActions? webActions { get; set; }
+ 
+         [Resolved]
+         private OsuConfigManager config { get; set; } = null!;
+@@ -140,10 +140,7 @@ private void updateText()
+ 
+             if (beatmaps.QueryBeatmapSet(s => !s.Protected && !s.DeletePending) == null)
+             {
+-                addBulletPoint();
+-                textFlow.AddText("Consider running the \"");
+-                textFlow.AddLink(FirstRunSetupOverlayStrings.FirstRunSetupTitle, () => firstRunSetupOverlay?.Show());
+-                textFlow.AddText("\" to download or import some beatmaps!");
++                Browser.WebActions.AddGettingStarted(textFlow, webActions);
+             }
+             else
+             {

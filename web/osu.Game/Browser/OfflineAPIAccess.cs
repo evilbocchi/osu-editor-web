@@ -14,6 +14,17 @@ using osu.Game.Tests;
 namespace osu.Game.Online.API
 {
     /// <summary>
+    /// Used for links to the website only.
+    /// </summary>
+    public class OfflineEndpointConfiguration : EndpointConfiguration
+    {
+        public OfflineEndpointConfiguration()
+        {
+            WebsiteUrl = APIUrl = "https://osu.ppy.sh";
+        }
+    }
+
+    /// <summary>
     /// Stands in for upstream's connection to the osu! servers. Behaves as if the user is not logged in, and never sends anything.
     /// </summary>
     public partial class OfflineAPIAccess : Component, IAPIProvider
@@ -40,7 +51,7 @@ namespace osu.Game.Online.API
         public INotificationsClient NotificationsClient { get; } = new DummyNotificationsClient();
         public IBindable<APIState> State { get; } = new Bindable<APIState>(APIState.Offline);
         public IBindable<LocalisableString?> UserFacingOutageMessage { get; } = new Bindable<LocalisableString?>();
-        public EndpointConfiguration Endpoints { get; } = new ProductionEndpointConfiguration();
+        public EndpointConfiguration Endpoints { get; } = new OfflineEndpointConfiguration();
 
         public string ScoreProcessingNoticeUrl => string.Empty;
         public Language Language => Language.en;

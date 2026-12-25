@@ -1,0 +1,12 @@
+diff --git a/osu.Game/Database/LegacyExporter.cs b/osu.Game/Database/LegacyExporter.cs
+index eec6bf9341b0..0b3ef7f661cf 100644
+--- a/osu.Game/Database/LegacyExporter.cs
++++ b/osu.Game/Database/LegacyExporter.cs
+@@ -110,6 +110,7 @@ public async Task ExportAsync(Live<TModel> model, CancellationToken cancellation
+             notification.CompletionText = NotificationsStrings.FileExportFinished(itemFilename);
+             notification.CompletionClickAction = () => ExportStorage.PresentFileExternally(filename);
+             notification.State = ProgressNotificationState.Completed;
++            ExportStorage.PresentFileExternally(filename);
+         }
+ 
+         /// <summary>

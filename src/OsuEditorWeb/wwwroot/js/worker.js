@@ -94,6 +94,7 @@ async function start({ canvas, audioPort, debug }) {
         resources: resources.imports,
         game: {
             setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),
+            ready: () => ready = true,
         },
     });
 
@@ -117,7 +118,7 @@ async function start({ canvas, audioPort, debug }) {
     resources.downloadRemaining().catch(error => console.warn(error));
 }
 
-let frameRequest = 0, frameTimeout = 0, frames = 0;
+let frameRequest = 0, frameTimeout = 0, ready = false, visible = false;
 
 function scheduleFrame() {
     // Animation frames stop while the tab is in the background, but ongoing work such as imports should still complete.
@@ -137,8 +138,10 @@ function frame() {
         return;
     }
 
-    if (++frames === 2)
+    if (ready && !visible) {
+        visible = true;
         postMessage({ type: 'visible' });
+    }
 
     scheduleFrame();
 }

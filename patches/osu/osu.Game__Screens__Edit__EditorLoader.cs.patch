@@ -1,0 +1,13 @@
+diff --git a/osu.Game/Screens/Edit/EditorLoader.cs b/osu.Game/Screens/Edit/EditorLoader.cs
+index 7c6ee10840eb..a801471b3ddc 100644
+--- a/osu.Game/Screens/Edit/EditorLoader.cs
++++ b/osu.Game/Screens/Edit/EditorLoader.cs
+@@ -72,7 +72,7 @@ protected override void LoadComplete()
+             Mods.Value = Array.Empty<Mod>();
+         }
+ 
+-        protected virtual Editor CreateEditor() => new Editor(this);
++        protected virtual Editor CreateEditor() => new Browser.WebEditor(this);
+ 
+         protected override void LogoArriving(OsuLogo logo, bool resuming)
+         {
