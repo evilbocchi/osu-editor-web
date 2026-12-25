@@ -1,0 +1,68 @@
+<!--
+  MSBuild imports the closest Directory.Build.targets above a project. Upstream ships none, so this file is picked up by
+  the *unmodified* csprojs in upstream/ and retargets them to the browser. Everything not mentioned here (package versions,
+  new dependencies, language version, ...) keeps following upstream automatically.
+-->
+<Project>
+  <PropertyGroup>
+    <OsuWebRoot>$(MSBuildThisFileDirectory)</OsuWebRoot>
+    <IsUpstreamProject Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/upstream/osu'))">true</IsUpstreamProject>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsUpstreamProject)' == 'true'">
+    <!-- Style is upstream's concern. CS0436: shadowing third-party types with the ones in web/ is how the shims work. -->
+    <RunAnalyzers>false</RunAnalyzers>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0436;CS1591;CS1573;CS1574;CS1734;CS0419;NU1603;NU1608;NU1701;NU1901;NU1902;NU1903;NU1904;NU1510;CA1416</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DefineConstants>$(DefineConstants);OSU_WEB</DefineConstants>
+  </PropertyGroup>
+
+  <!-- osu!framework -->
+  <ItemGroup Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' == 'osu.Framework'">
+    <PackageReference Remove="ppy.ManagedBass" />
+    <PackageReference Remove="ppy.ManagedBass.Fx" />
+    <PackageReference Remove="ppy.ManagedBass.Mix" />
+    <PackageReference Remove="ppy.ManagedBass.Wasapi" />
+    <PackageReference Remove="ppy.osu.Framework.NativeLibs" />
+    <ProjectReference Include="$(OsuWebRoot)shims\ManagedBass\ManagedBass.csproj" />
+
+    <!-- Files in web/<project>/Replacements stand in for the upstream file with the same relative path. -->
+    <WebReplacement Include="$(OsuWebRoot)web\osu.Framework\Replacements\**\*.cs" />
+    <Compile Remove="@(WebReplacement->'$(MSBuildProjectDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Compile Include="$(OsuWebRoot)web\osu.Framework\**\*.cs" LinkBase="Web" />
+  </ItemGroup>
+
+  <!-- osu.Game -->
+  <ItemGroup Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' == 'osu.Game'">
+    <PackageReference Remove="ppy.osu.Framework" />
+    <PackageReference Remove="Realm" />
+    <ProjectReference Include="$(OsuWebRoot)upstream\osu-framework\osu.Framework\osu.Framework.csproj" />
+    <ProjectReference Include="$(OsuWebRoot)shims\Realm\Realm.csproj" />
+    <ProjectReference Include="$(OsuWebRoot)tools\RealmWeaver\RealmWeaver.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+
+    <WebReplacement Include="$(OsuWebRoot)web\osu.Game\Replacements\**\*.cs" />
+    <Compile Remove="@(WebReplacement->'$(MSBuildProjectDirectory)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Compile Include="$(OsuWebRoot)web\osu.Game\**\*.cs" LinkBase="Web" />
+  </ItemGroup>
+
+  <!-- Source generators normally arrive transitively with the framework package, which is a project reference here. -->
+  <ItemGroup Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' != 'osu.Framework'">
+    <PackageReference Include="ppy.osu.Framework.SourceGeneration" Version="$(OsuFrameworkSourceGenerationVersion)" />
+  </ItemGroup>
+  <PropertyGroup>
+    <_FrameworkCsproj>$([System.IO.File]::ReadAllText('$(OsuWebRoot)upstream/osu-framework/osu.Framework/osu.Framework.csproj'))</_FrameworkCsproj>
+    <OsuFrameworkSourceGenerationVersion>$([System.Text.RegularExpressions.Regex]::Match($(_FrameworkCsproj), 'ppy\.osu\.Framework\.SourceGeneration" Version="([^"]+)"').Groups[1].Value)</OsuFrameworkSourceGenerationVersion>
+  </PropertyGroup>
+
+  <!-- Upstream uses Realm's Fody weaver to hook property access on models. This does the equivalent for the shim. -->
+  <Target Name="WeaveRealmModels"
+          AfterTargets="CoreCompile"
+          BeforeTargets="CopyFilesToOutputDirectory;_CopyFilesMarkedCopyLocal"
+          Condition="'$(IsUpstreamProject)' == 'true' And '$(MSBuildProjectName)' == 'osu.Game'"
+          Inputs="@(IntermediateAssembly)"
+          Outputs="$(IntermediateOutputPath)realm-weave.stamp">
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(OsuWebRoot)tools/RealmWeaver/bin/$(Configuration)/net10.0/RealmWeaver.dll&quot; &quot;@(IntermediateAssembly->'%(FullPath)')&quot;" />
+    <Touch Files="$(IntermediateOutputPath)realm-weave.stamp" AlwaysCreate="true" />
+  </Target>
+</Project>

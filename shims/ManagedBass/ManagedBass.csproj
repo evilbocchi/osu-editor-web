@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ManagedBass</RootNamespace>
+    <AssemblyName>ManagedBass</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>annotations</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CA1416;CS0649;CS0169;CS1591;CS8632;CS1574;CS1734</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The decompiled data types rely on these being in scope. -->
+    <Using Include="System.Runtime.InteropServices" />
+    <Using Include="System.Text" />
+  </ItemGroup>
+</Project>

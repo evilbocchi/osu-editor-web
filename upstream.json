@@ -1,0 +1,10 @@
+{
+  "osu": {
+    "url": "https://github.com/ppy/osu",
+    "tag": "2026.1223.1-lazer"
+  },
+  "osu-framework": {
+    "url": "https://github.com/ppy/osu-framework",
+    "tag": "2026.1222.0"
+  }
+}
