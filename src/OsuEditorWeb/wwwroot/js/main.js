@@ -41,6 +41,14 @@ async function start() {
         action.onclick = onclick;
     }
 
+    async function answer(request, action) {
+        try {
+            worker.postMessage({ type: 'answer', request, value: await action() });
+        } catch (error) {
+            worker.postMessage({ type: 'answer', request, error: error.message });
+        }
+    }
+
     async function updateWakeLock() {
         if (!('wakeLock' in navigator))
             return;
@@ -151,6 +159,18 @@ async function start() {
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 60000);
         },
+        // Browsers only show these from the page, and in response to a click or key.
+        chooseFolder: ({ request }) => answer(request, async () => {
+            try {
+                return await showDirectoryPicker({ id: 'beatmap', mode: 'readwrite' });
+            } catch (error) {
+                if (error.name !== 'AbortError')
+                    throw error;
+                return null;
+            }
+        }),
+        unlockFolder: ({ request, handle }) => answer(request, async () => await handle.requestPermission({ mode: 'readwrite' }) === 'granted'),
+
         pickFiles: ({ request, extensions }) => {
             pickRequest = request;
             $('files').accept = extensions;
@@ -163,7 +183,7 @@ async function start() {
 
     const channel = new MessageChannel();
     const offscreen = canvas.transferControlToOffscreen();
-    worker.postMessage({ type: 'start', canvas: offscreen, audioPort: channel.port1, debug: parameters.has('debug') }, [offscreen, channel.port1]);
+    worker.postMessage({ type: 'start', canvas: offscreen, audioPort: channel.port1, folders: 'showDirectoryPicker' in window, debug: parameters.has('debug') }, [offscreen, channel.port1]);
 
     await audio.audioWorklet.addModule(new URL('audio-worklet.js', import.meta.url));
     const node = new AudioWorkletNode(audio, 'osu-audio', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });

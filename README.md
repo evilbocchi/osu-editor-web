@@ -11,8 +11,8 @@ Implemented but not prioritized:
 - mania, taiko, ctb
 - solo play
 
-Cool features that could be here:
-- fs mounting in beatmap editor
+Cool features:
+- fs mounting in beatmap editor (_File → Sync with folder..._, only in Chrome, Edge and Opera)
 
 ## license stuff
 

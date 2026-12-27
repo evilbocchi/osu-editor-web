@@ -14,6 +14,8 @@ online is the beatmap listing, which gets what it shows and downloads from mirro
 - **Switching**: song select is where you start, and choosing a beatmap opens it in the editor. Right click one for more, such as playing it.
 - **Saving**: <kbd>Ctrl</kbd>+<kbd>S</kbd>, as always. It's still there once you come back. The browser asks before closing the tab with unsaved changes.
 - **Taking it elsewhere**: _File → Export_ downloads an `.osz`, which can be opened by osu! on desktop.
+- **Using other programs**: _File → Sync with folder..._ (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>) writes the beatmap's files to a folder
+  of your choice, and again with every save. Changes made to the files in there show up in the editor.
 
 Browser storage is lost when clearing site data, so export what matters to you every now and then. Private windows don't keep anything.
 
@@ -22,6 +24,21 @@ and there's no uploading. The beatmap listing has no scores or comments, and onl
 keeps some shortcuts for itself (such as <kbd>Ctrl</kbd>+<kbd>W</kbd>) unless in fullscreen (<kbd>F11</kbd>) using Chrome or Edge.
 
 A recent version of Chrome, Edge, Firefox or Safari is needed, and only one tab can have it open at a time.
+
+### Syncing with a folder
+
+Needs Chrome, Edge or Opera on a computer, as others don't let websites access a folder. Chrome doesn't allow for some folders, including
+everything in `AppData`, where osu!(stable) is by default. After closing the page, it may ask whether to allow access again: choose to allow it on
+every visit to not be asked any more.
+
+- Only what's saved is written, and changes in the folder are only loaded while there's nothing unsaved. Loading them can't be undone with
+  <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+- If a file has changed on both sides, you're asked which version to keep. The other one goes into `osu-editor-web backups` inside of the folder,
+  and so does whatever the editor removes from it.
+- If a file was removed on one side and changed on the other, it stays.
+- Files which were in the folder before and aren't part of the beatmap are left alone. A folder with another beatmap in it can't be chosen.
+- If the folder can't be found, or has no difficulties left, nothing happens to the beatmap in the editor.
+- Beatmaps are only synced while they're open in the editor. What has changed in the meantime is found the next time.
 
 ## Building
 
@@ -79,6 +96,7 @@ Upstream is never forked. In order of preference, what doesn't work in a browser
 | `web/osu.Game`            | Starting in song select, and what replaces online functionality                                                             |
 | `src/OsuEditorWeb`        | Entry point and page. `js/worker.js` runs the game, `js/main.js` is what surrounds it, `js/filesystem.js` keeps files       |
 |                           | `js/mirrors.js` finds and downloads beatmaps, trying the next mirror if one doesn't answer                                  |
+|                           | `js/folder.js` compares a beatmap to a folder on the user's computer, and writes to it                                      |
 | `native`                  | Decoding of audio and images, and OpenGL functions .NET can't call directly                                                 |
 | `tools/Packager`          | Takes resources out of `osu.Game.Resources` so they can be downloaded in the background, and compiles shaders ahead of time |
 | `tools/RealmWeaver`       | Does to osu!'s database models what Realm's own build step would                                                            |

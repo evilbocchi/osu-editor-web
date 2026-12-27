@@ -1,5 +1,5 @@
 diff --git a/osu.Game/Screens/Edit/Editor.cs b/osu.Game/Screens/Edit/Editor.cs
-index 353585a538f8..0fd8da67c48c 100644
+index 353585a538f8..363941677295 100644
 --- a/osu.Game/Screens/Edit/Editor.cs
 +++ b/osu.Game/Screens/Edit/Editor.cs
 @@ -370,6 +370,7 @@ private void load(OsuConfigManager config)
@@ -10,3 +10,44 @@ index 353585a538f8..0fd8da67c48c 100644
                          RelativeSizeAxes = Axes.X,
                          Height = 40,
                          Children = new Drawable[]
+@@ -806,7 +807,7 @@ public bool OnPressed(KeyBindingPressEvent<GlobalAction> e)
+                     return true;
+ 
+                 case GlobalAction.EditorEditExternally:
+-                    editExternally();
++                    EditExternally();
+                     return true;
+ 
+                 case GlobalAction.EditorSubmitBeatmap:
+@@ -1361,15 +1362,12 @@ private IEnumerable<MenuItem> createFileMenuItems()
+             saveRelatedMenuItems.AddRange(export.Items);
+             yield return export;
+ 
+-            if (RuntimeInfo.IsDesktop)
++            ExternalEditMenuItem = new EditorMenuItem(LocalisableString.Interpolate($@"{EditorStrings.EditExternally}..."), MenuItemType.Standard, EditExternally)
+             {
+-                var externalEdit = new EditorMenuItem(LocalisableString.Interpolate($@"{EditorStrings.EditExternally}..."), MenuItemType.Standard, editExternally)
+-                {
+-                    Hotkey = new Hotkey(GlobalAction.EditorEditExternally)
+-                };
+-                saveRelatedMenuItems.Add(externalEdit);
+-                yield return externalEdit;
+-            }
++                Hotkey = new Hotkey(GlobalAction.EditorEditExternally)
++            };
++            saveRelatedMenuItems.Add(ExternalEditMenuItem);
++            yield return ExternalEditMenuItem;
+ 
+             bool isSetMadeOfLegacyRulesetBeatmaps = (isNewBeatmap && Ruleset.Value.IsLegacyRuleset())
+                                                     || (!isNewBeatmap && Beatmap.Value.BeatmapSetInfo.Beatmaps.All(b => b.Ruleset.IsLegacyRuleset()));
+@@ -1411,7 +1409,9 @@ private EditorMenuItem createExportMenu()
+             return new EditorMenuItem(CommonStrings.Export) { Items = exportItems };
+         }
+ 
+-        private void editExternally()
++        protected EditorMenuItem ExternalEditMenuItem { get; private set; }
++
++        protected virtual void EditExternally()
+         {
+             if (HasUnsavedChanges)
+             {

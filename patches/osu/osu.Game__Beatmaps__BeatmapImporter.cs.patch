@@ -1,0 +1,22 @@
+diff --git a/osu.Game/Beatmaps/BeatmapImporter.cs b/osu.Game/Beatmaps/BeatmapImporter.cs
+index f80c4de4ea6e..35b1dbcb81ef 100644
+--- a/osu.Game/Beatmaps/BeatmapImporter.cs
++++ b/osu.Game/Beatmaps/BeatmapImporter.cs
+@@ -167,7 +167,7 @@ private static void transferCollectionReferences(Realm realm, BeatmapSetInfo ori
+         protected override void Populate(BeatmapSetInfo beatmapSet, ArchiveReader? archive, Realm realm, CancellationToken cancellationToken = default)
+         {
+             if (archive != null)
+-                beatmapSet.Beatmaps.AddRange(createBeatmapDifficulties(beatmapSet, realm));
++                beatmapSet.Beatmaps.AddRange(CreateBeatmapDifficulties(beatmapSet, realm));
+ 
+             beatmapSet.DateAdded = getDateAdded(archive);
+ 
+@@ -363,7 +363,7 @@ private DateTimeOffset getDateAdded(ArchiveReader? reader)
+         /// <summary>
+         /// Create all required <see cref="BeatmapInfo"/>s for the provided archive.
+         /// </summary>
+-        private List<BeatmapInfo> createBeatmapDifficulties(BeatmapSetInfo beatmapSet, Realm realm)
++        internal List<BeatmapInfo> CreateBeatmapDifficulties(BeatmapSetInfo beatmapSet, Realm realm)
+         {
+             var beatmaps = new List<BeatmapInfo>();
+ 

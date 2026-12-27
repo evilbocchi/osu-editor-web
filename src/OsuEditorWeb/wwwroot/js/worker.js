@@ -3,6 +3,7 @@
 import { dotnet } from '../_framework/dotnet.js';
 import { FILES, ImportedFiles, PersistentFileSystem } from './filesystem.js';
 import { EventType } from './events.js';
+import { Folders, FolderStore } from './folder.js';
 import { Audio, Host } from './host.js';
 import { Mirrors } from './mirrors.js';
 import { Resources } from './resources.js';
@@ -45,11 +46,32 @@ self.onmessage = async ({ data }) => {
             host.push(EventType.ClipboardImage, [], importedFiles.add(data.blob, 'pasted.png'));
             break;
 
+        case 'answer': {
+            const { resolve, reject } = questions.get(data.request);
+            questions.delete(data.request);
+            if (data.error === undefined)
+                resolve(data.value);
+            else
+                reject(new Error(data.error));
+            break;
+        }
+
         case 'hidden':
             filesystem?.flush();
             break;
     }
 };
+
+const questions = new Map();
+let lastQuestion = 0;
+
+/** Has the page do something, and waits for its answer. */
+function ask(message) {
+    return new Promise((resolve, reject) => {
+        questions.set(++lastQuestion, { resolve, reject });
+        postMessage({ ...message, request: lastQuestion });
+    });
+}
 
 function fail(error) {
     console.error(error);
@@ -58,7 +80,7 @@ function fail(error) {
         : { type: 'crash', message: `${error?.message ?? error}`, stack: `${error?.stack ?? ''}` });
 }
 
-async function start({ canvas, audioPort, debug }) {
+async function start({ canvas, audioPort, folders, debug }) {
     host = new Host(canvas);
     audio = new Audio(audioPort);
     videos = new Videos();
@@ -101,6 +123,12 @@ async function start({ canvas, audioPort, debug }) {
         video: videos.imports,
         resources: resources.imports,
         mirrors: new Mirrors((file, name) => importedFiles.add(file, name)).imports,
+        folders: new Folders({
+            store: new FolderStore(),
+            page: { supported: folders, choose: () => ask({ type: 'chooseFolder' }), unlock: handle => ask({ type: 'unlockFolder', handle }) },
+            read: path => runtime.Module.FS.readFile(path),
+            add: (file, name) => importedFiles.add(file, name),
+        }).imports,
         game: {
             setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),
             ready: () => ready = true,
