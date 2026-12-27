@@ -68,7 +68,7 @@ test('searches for text using Mino, unless there is something it cannot do', asy
     const search = { ...options, query: 'xi', sort: 'relevance', statuses: ['ranked', 'loved'] };
 
     assert.deepEqual(ids(await mirrors.search(search)), [2]);
-    assert.equal(requests.at(-1).searchParams.get('status'), '1,4');
+    assert.deepEqual(requests.at(-1).searchParams.getAll('status'), ['1', '4']);
     assert.deepEqual(ids(await mirrors.search({ ...search, explicit: true })), [2, 3]);
 
     assert.deepEqual(ids(await mirrors.search({ ...search, statuses: [], genre: 10 })), [1]);

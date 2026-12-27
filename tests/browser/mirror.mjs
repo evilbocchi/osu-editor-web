@@ -58,11 +58,11 @@ export async function answerAsMirrors(context, { sets = [renatus], file = defaul
         const json = value => send(JSON.stringify(value), 'application/json');
 
         if (pathname === '/api/v2/search') {
-            const words = searchParams.get('q')?.toLowerCase().split(' ') ?? [], status = searchParams.get('status') ?? searchParams.get('s');
+            const words = searchParams.get('q')?.toLowerCase().split(' ') ?? [], status = searchParams.getAll('status');
             const statuses = { 4: 'loved', 3: 'qualified', 2: 'approved', 1: 'ranked', 0: 'pending', '-2': 'graveyard' };
             const offset = Number(searchParams.get('offset') ?? 0), amount = Number(searchParams.get('amount') ?? searchParams.get('limit') ?? 50);
             const found = sets.filter(s => words.every(w => `${s.artist} ${s.title} ${s.creator}`.toLowerCase().includes(w))
-                && (!status || status.split(',').some(x => (statuses[x] ?? x) === s.status)));
+                && (!status.length || status.some(x => statuses[x] === s.status)));
             return json(found.slice(offset, offset + amount));
         }
 

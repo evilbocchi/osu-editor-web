@@ -212,7 +212,8 @@ export class Mirrors {
         const offset = cursor?.offset ?? 0;
         const page = await this.#json(MINO, '/api/v2/search', {
             q: text,
-            status: statuses.length ? statuses.map(s => STATUSES[s]).join(',') : null,
+            // Finds nothing if these are separated by an encoded comma.
+            status: statuses.map(s => STATUSES[s]),
             mode: mode >= 0 ? mode : null,
             limit: PAGE_SIZE,
             offset,
@@ -337,7 +338,8 @@ export class Mirrors {
     }
 
     async #json(mirror, path, parameters = {}) {
-        const query = new URLSearchParams(Object.entries(parameters).filter(([, value]) => (value ?? '') !== ''));
+        const query = new URLSearchParams(Object.entries(parameters).flatMap(([name, value]) => [value].flat().map(v => [name, v]))
+            .filter(([, value]) => (value ?? '') !== ''));
         return await this.#request(mirror, query.size ? `${path}?${query}` : path, response => response.json());
     }
 
