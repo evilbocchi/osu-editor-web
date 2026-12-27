@@ -81,6 +81,10 @@ namespace osu.Game.Browser
 
         private bool isPostponed;
         private bool isResolving;
+
+        /// <summary>What couldn't be loaded last, although nothing was wrong with any file by itself.</summary>
+        private string? failedChanges;
+
         private ScheduledDelegate? next;
 
         public FolderSync(WebEditor editor)
@@ -141,6 +145,7 @@ namespace osu.Game.Browser
         public void Saved()
         {
             isPostponed = false;
+            failedChanges = null;
 
             switch (state)
             {
@@ -150,6 +155,7 @@ namespace osu.Game.Browser
                     break;
 
                 case State.Locked:
+                    IsBehind = true;
                     askToUnlock($"This was saved in the browser, but not to the folder \"{folder}\". Click here to allow access to it again.", true);
                     break;
             }
@@ -193,7 +199,7 @@ namespace osu.Game.Browser
             }
         });
 
-        private void stop() => run(Js.Forget(setId), _ =>
+        private void stop() => run(Js.Stop(setId), _ =>
         {
             show("Stopped syncing", folder);
             change(new Answer { State = "none" });
@@ -217,7 +223,7 @@ namespace osu.Game.Browser
 
             if (state == State.Ready)
                 sync();
-            else
+            else if (state == State.None)
                 IsBehind = false;
         }
 
@@ -249,6 +255,9 @@ namespace osu.Game.Browser
                 isBusy = false;
                 handle(result);
 
+                foreach (var change in result.Incoming.Where(c => c.Path != null))
+                    File.Delete(change.Path!);
+
                 if (state == State.Ready)
                     next = Scheduler.AddDelayed(sync, isOutdated ? 0 : result.IsWaiting || IsBehind ? interval_waiting : interval);
             }, () =>
@@ -264,7 +273,8 @@ namespace osu.Game.Browser
                 return;
 
             // Once something was written, there may be more by now. What doesn't work is told about instead.
-            IsBehind &= isOutdated || result.IsWaiting || result.Written.Length > 0;
+            if (result.State != "locked")
+                IsBehind &= isOutdated || result.IsWaiting || result.Written.Length > 0;
 
             switch (result.State)
             {
@@ -319,9 +329,6 @@ namespace osu.Game.Browser
                 else if (!editorBeatmap.TransactionActive)
                     notifyOnce($"later {string.Join(' ', result.Incoming.Select(c => c.Hash))}", "There are changes in the folder. They will show up here once you save.");
             }
-
-            foreach (var change in result.Incoming.Where(c => c.Path != null))
-                File.Delete(change.Path!);
         }
 
         private void apply(IReadOnlyCollection<Change> changes)
@@ -334,6 +341,11 @@ namespace osu.Game.Browser
             if (changes.Any(c => c.Hash != null && c.Path == null))
                 return;
 
+            // There's no use in trying again until something is different.
+            string signature = serialise(changes.Select(c => new { c.Name, c.Hash }));
+            if (signature == failedChanges)
+                return;
+
             List<string> unreadable;
 
             try
@@ -343,8 +355,9 @@ namespace osu.Game.Browser
             catch (Exception e)
             {
                 Logger.Log($"Could not apply changes from the folder: {e}", LoggingTarget.Database);
-                unreadable = changes.Where(c => c.Hash != null).Select(c => c.Name).ToList();
-                notifyOnce("failed", "The changes in the folder couldn't be loaded. Everything here is still as it was.");
+                failedChanges = signature;
+                notifyOnce($"failed {signature}", "The changes in the folder couldn't be loaded. Everything here is still as it was.");
+                return;
             }
 
             foreach (string name in unreadable)
@@ -527,9 +540,9 @@ namespace osu.Game.Browser
             [return: JSMarshalAs<JSType.Promise<JSType.String>>]
             public static partial Task<string> Unlock(string set);
 
-            [JSImport("folders.forget", module)]
+            [JSImport("folders.stop", module)]
             [return: JSMarshalAs<JSType.Promise<JSType.String>>]
-            public static partial Task<string> Forget(string set);
+            public static partial Task<string> Stop(string set);
 
             [JSImport("folders.sync", module)]
             [return: JSMarshalAs<JSType.Promise<JSType.String>>]

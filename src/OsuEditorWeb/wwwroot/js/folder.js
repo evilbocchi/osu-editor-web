@@ -40,13 +40,13 @@ class TooManyFilesError extends Error {}
  * Decides what has to be done for both sides to be the same.
  * @param {Map<string, { name: string, hash: string }>} editor
  * @param {Map<string, { name: string, hash: string, size: number }>} folder
- * @param {Object<string, string>} base the hash each file had when both sides were the same
+ * @param {Map<string, string>} base the hash each file had when both sides were the same
  */
 export function compare(editor, folder, base) {
     const same = [], outgoing = [], incoming = [], conflicts = [];
 
-    for (const key of new Set([...Object.keys(base), ...editor.keys(), ...folder.keys()])) {
-        const ours = editor.get(key)?.hash, theirs = folder.get(key)?.hash, before = base[key];
+    for (const key of new Set([...base.keys(), ...editor.keys(), ...folder.keys()])) {
+        const ours = editor.get(key)?.hash, theirs = folder.get(key)?.hash, before = base.get(key);
 
         if (ours === theirs)
             same.push(key);
@@ -70,6 +70,7 @@ export class Folders {
     #page;
     #read;
     #add;
+    #discard;
     #observe;
 
     #id = null;
@@ -90,16 +91,18 @@ export class Folders {
     #idle = null;
 
     /**
-     * @param {{ get, set, delete }} store remembers folders by the beatmap set they belong to.
+     * @param {{ get, set }} store remembers folders by the beatmap set they belong to.
      * @param {{ supported: boolean, choose: () => Promise, unlock: (handle) => Promise<boolean> }} page
      * @param {(path: string) => Uint8Array} read reads a file of the game.
      * @param {(blob: Blob, name: string) => string} add makes a file available to the game, returning its path.
+     * @param {(path: string) => void} discard takes such a file away again.
      */
-    constructor({ store, page, read, add, observe = observeFolder }) {
+    constructor({ store, page, read, add, discard, observe = observeFolder }) {
         this.#store = store;
         this.#page = page;
         this.#read = read;
         this.#add = add;
+        this.#discard = discard;
         this.#observe = observe;
     }
 
@@ -117,7 +120,7 @@ export class Folders {
         open: this.#expose(this.open),
         choose: this.#expose((id, files) => this.choose(id, JSON.parse(files))),
         unlock: this.#expose(this.unlock),
-        forget: this.#expose(this.forget),
+        stop: this.#expose(this.stop),
         sync: this.#expose((id, files, canApply) => this.sync(id, JSON.parse(files), canApply)),
         resolve: this.#expose((id, files, names, keepFolder) => this.resolve(id, JSON.parse(files), names, keepFolder)),
         accept: this.#expose((id, changes) => this.accept(id, JSON.parse(changes))),
@@ -145,8 +148,10 @@ export class Folders {
     }
 
     async #select(id) {
-        if (this.#id !== id)
-            this.#use(id, await this.#store.get(id) ?? null);
+        if (this.#id !== id) {
+            const link = await this.#store.get(id);
+            this.#use(id, link && !link.isStopped ? link : null);
+        }
         return this.#link;
     }
 
@@ -185,12 +190,12 @@ export class Folders {
         if (!isOurs)
             await this.#findOthers(handle, '', editor, others);
 
-        const previous = await this.#select(id);
+        const previous = await this.#store.get(id);
         const isPrevious = isOurs && await previous?.handle.isSameEntry(handle);
-        const link = { handle, base: isPrevious ? previous.base : {}, ignored: others };
+        const link = { handle, base: isPrevious ? previous.base : new Map(), ignored: isPrevious ? previous.ignored : others };
         this.#use(id, link);
         await this.#store.set(id, link);
-        return { state: 'ready', folder: handle.name, ignored: others.length };
+        return { state: 'ready', folder: handle.name, ignored: link.ignored.length };
     }
 
     async #findOthers(directory, prefix, editor, others) {
@@ -213,8 +218,11 @@ export class Folders {
         return { state: link && await this.#page.unlock(link.handle) ? 'ready' : 'locked', folder: link?.handle.name };
     }
 
-    async forget(id) {
-        await this.#store.delete(id);
+    /** Stops until the user chooses a folder again. If it's the same one, what in there isn't part of the beatmap is still known. */
+    async stop(id) {
+        const link = await this.#select(id);
+        if (link)
+            await this.#store.set(id, { ...link, isStopped: true });
         this.#use(id, null);
         return {};
     }
@@ -225,9 +233,9 @@ export class Folders {
             return {};
         for (const { name, hash } of changes) {
             if (hash)
-                this.#link.base[keyOf(name)] = hash;
+                this.#link.base.set(keyOf(name), hash);
             else
-                delete this.#link.base[keyOf(name)];
+                this.#link.base.delete(keyOf(name));
         }
         await this.#save();
         return {};
@@ -245,7 +253,7 @@ export class Folders {
     async #scan(editor) {
         const { handle: root, base, ignored } = this.#link;
         const found = new Map(), skipped = new Set(ignored);
-        const ours = [...new Set([...editor.keys(), ...Object.keys(base)])];
+        const ours = [...new Set([...editor.keys(), ...base.keys()])];
 
         // What isn't part of the beatmap yet is only looked for outside of what has nothing to do with it.
         const visit = async (directory, prefix, isForeign) => {
@@ -260,7 +268,7 @@ export class Folders {
                 }
 
                 const expected = editor.get(key)?.name;
-                if (expected === undefined && !(key in base) && (isForeign || name.startsWith('.') || skipped.has(key) || !RECOGNISED.test(name)))
+                if (expected === undefined && !base.has(key) && (isForeign || name.startsWith('.') || skipped.has(key) || !RECOGNISED.test(name)))
                     continue;
 
                 // Only possible where there's a difference between upper and lower case.
@@ -308,7 +316,7 @@ export class Folders {
         const folder = await this.#scan(editor);
         const { base } = this.#link;
 
-        if (Object.keys(base).some(isBeatmap) && ![...folder.keys()].some(isBeatmap))
+        if ([...base.keys()].some(isBeatmap) && ![...folder.keys()].some(isBeatmap))
             return { state: 'empty' };
 
         const difference = compare(editor, folder, base);
@@ -316,11 +324,11 @@ export class Folders {
 
         for (const key of difference.same) {
             const hash = folder.get(key)?.hash;
-            changed ||= base[key] !== hash;
+            changed ||= base.get(key) !== hash;
             if (hash)
-                base[key] = hash;
+                base.set(key, hash);
             else
-                delete base[key];
+                base.delete(key);
         }
 
         if (changed)
@@ -358,6 +366,15 @@ export class Folders {
         }
     }
 
+    /** Whatever the browser tells about has to be read again, even if its time and size are still the same. */
+    #noteChanges(records) {
+        for (const { relativePathComponents, relativePathMovedFrom } of records) {
+            for (const path of [relativePathComponents, relativePathMovedFrom].filter(Boolean))
+                this.#hashes.delete(keyOf(path.join('/')));
+        }
+        this.#idle = null;
+    }
+
     // Making both sides the same
 
     /**
@@ -384,7 +401,7 @@ export class Folders {
             }
 
             if (this.#observer === undefined)
-                this.#observer = await this.#observe(link.handle, () => this.#idle = null);
+                this.#observer = await this.#observe(link.handle, records => this.#noteChanges(records));
 
             const result = { state, written: [], failed: [], incoming: [], conflicts: [] };
 
@@ -416,8 +433,14 @@ export class Folders {
 
                 if (isSettled) {
                     result.conflicts = conflicts.filter(key => changes.includes(key)).map(key => editor.get(key).name);
-                    for (const key of incoming.filter(key => changes.includes(key)))
-                        result.incoming.push(await this.#receive(key, editor.get(key), folder.get(key), canApply));
+                    try {
+                        for (const key of incoming.filter(key => changes.includes(key)))
+                            result.incoming.push(await this.#receive(key, editor.get(key), folder.get(key), canApply));
+                    } catch (error) {
+                        for (const { path } of result.incoming.filter(change => change.path))
+                            this.#discard(path);
+                        throw error;
+                    }
                 }
             } else
                 this.#pending = { signature: '', since: 0 };
@@ -433,8 +456,8 @@ export class Folders {
     /** Has what is in the folder replaced by the next sync. */
     async #keepOurs(key, theirs) {
         await this.#backUp(theirs.name, (await this.#hash(key, theirs.entry, true)).bytes);
-        await this.#verify(theirs.entry, theirs);
-        this.#link.base[key] = theirs.hash;
+        await this.#verify(key, theirs.entry, theirs);
+        this.#link.base.set(key, theirs.hash);
         await this.#save();
     }
 
@@ -463,11 +486,13 @@ export class Folders {
         }
     }
 
-    /** Throws if a file isn't the same as when looking at it before. */
-    async #verify(entry, existing) {
-        const { size, lastModified } = await entry.getFile();
-        if (existing ? existing.size !== size || existing.lastModified !== lastModified : size > 0)
-            throw new DOMException('The file has changed.', 'InvalidStateError');
+    /** Throws if a file isn't the same as when looking at it before. Reads all of it, as time and size don't tell for certain. */
+    async #verify(key, entry, existing) {
+        const file = await entry.getFile();
+        if (existing ? await sha256(await file.arrayBuffer()) === existing.hash : file.size === 0)
+            return;
+        this.#hashes.delete(key);
+        throw new DOMException('The file has changed.', 'InvalidStateError');
     }
 
     async #create(name) {
@@ -499,7 +524,7 @@ export class Folders {
         const { directory, entry } = existing ?? await this.#create(file.name);
 
         try {
-            await this.#replace(entry, bytes, () => this.#verify(entry, existing));
+            await this.#replace(entry, bytes, () => this.#verify(key, entry, existing));
         } catch (error) {
             if (!existing && (await entry.getFile().catch(() => null))?.size === 0)
                 await directory.removeEntry(entry.name).catch(() => {});
@@ -507,23 +532,32 @@ export class Folders {
         }
 
         this.#hashes.delete(key);
-        this.#link.base[key] = file.hash;
+        this.#link.base.set(key, file.hash);
         await this.#save();
     }
 
     async #remove(key, existing) {
         await this.#backUp(existing.name, (await this.#hash(key, existing.entry, true)).bytes);
-        await this.#verify(existing.entry, existing);
+        await this.#verify(key, existing.entry, existing);
         await existing.directory.removeEntry(existing.entry.name);
         this.#hashes.delete(key);
-        delete this.#link.base[key];
+        this.#link.base.delete(key);
         await this.#save();
     }
 
     async #backUp(name, bytes) {
         const now = new Date();
         const date = new Date(now - now.getTimezoneOffset() * 60000).toISOString().replace('T', ' ').replaceAll(':', '.').slice(0, 23);
-        const { entry } = await this.#create(`${BACKUPS}/${date} ${name.replaceAll('/', '_')}`);
+        const directory = await this.#link.handle.getDirectoryHandle(BACKUPS, { create: true });
+        const names = new Set();
+        for await (const [existing] of directory.entries())
+            names.add(keyOf(existing));
+
+        let backup = `${date} ${name.replaceAll('/', '_')}`;
+        for (let i = 2; names.has(keyOf(backup)); i++)
+            backup = `${date} (${i}) ${name.replaceAll('/', '_')}`;
+
+        const entry = await directory.getFileHandle(backup, { create: true });
         await this.#replace(entry, bytes, () => {});
     }
 
@@ -564,7 +598,7 @@ export class Folders {
 
                 if (keepFolder) {
                     await this.#backUp(ours.name, this.#read(ours.path));
-                    this.#link.base[key] = ours.hash;
+                    this.#link.base.set(key, ours.hash);
                     await this.#save();
                 } else
                     await this.#keepOurs(key, theirs);
@@ -615,5 +649,4 @@ export class FolderStore {
 
     get = id => this.#run('readonly', folders => folders.get(id));
     set = (id, link) => this.#run('readwrite', folders => folders.put(link, id));
-    delete = id => this.#run('readwrite', folders => folders.delete(id));
 }

@@ -128,6 +128,7 @@ async function start({ canvas, audioPort, folders, debug }) {
             page: { supported: folders, choose: () => ask({ type: 'chooseFolder' }), unlock: handle => ask({ type: 'unlockFolder', handle }) },
             read: path => runtime.Module.FS.readFile(path),
             add: (file, name) => importedFiles.add(file, name),
+            discard: path => runtime.Module.FS.unlink(path),
         }).imports,
         game: {
             setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),

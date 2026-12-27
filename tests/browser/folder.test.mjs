@@ -219,6 +219,20 @@ step('goes on after reloading the page, with what has changed since', async () =
     await until(() => objects(read(normal)) === 288);
 });
 
+step('stops when told to, and goes on once the folder is chosen again', async () => {
+    await game.click('File');
+    await game.click('Stop syncing with "Renatus"');
+    await game.page.waitForTimeout(1000);
+    addOutside(normal, 238000);
+    await game.page.waitForTimeout(3000);
+    assert.equal((await game.state()).objects, 288);
+
+    await game.provideFolder(folder);
+    await game.click('File');
+    await game.click('Sync with folder...');
+    await editing(289);
+});
+
 step('refuses the folder of another beatmap', async () => {
     const other = join(temporary, 'other');
     mkdirSync(other);
@@ -226,9 +240,6 @@ step('refuses the folder of another beatmap', async () => {
     await game.click('File');
     await game.click('Stop syncing with "Renatus"');
     await game.page.waitForTimeout(1000);
-    addOutside(normal, 238000);
-    await game.page.waitForTimeout(3000);
-    assert.equal((await game.state()).objects, 288);
 
     await game.provideFolder(other);
     await game.click('File');

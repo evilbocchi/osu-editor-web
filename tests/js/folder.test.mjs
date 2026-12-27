@@ -109,7 +109,7 @@ class FileEntry {
     };
 }
 
-let folder, folders, editor, contents, received, stored, chosen;
+let folder, folders, editor, contents, received, discarded, stored, chosen;
 
 const files = () => Object.entries(editor).map(([name, text]) => {
     contents.set(hashOf(text), text);
@@ -118,10 +118,11 @@ const files = () => Object.entries(editor).map(([name, text]) => {
 
 function create() {
     folders = new Folders({
-        store: { get: async id => stored.get(id), set: async (id, link) => stored.set(id, { ...link, base: { ...link.base } }), delete: async id => stored.delete(id) },
+        store: { get: async id => stored.get(id), set: async (id, link) => stored.set(id, { ...link, base: new Map(link.base) }) },
         page: { supported: true, choose: async () => chosen, unlock: async handle => { handle.permission = 'granted'; return true; } },
         read: path => new Uint8Array(Buffer.from(contents.get(path))),
         add: (blob, name) => (received.push({ blob, name }), `/imported/${name}`),
+        discard: path => discarded.push(path),
         observe: async () => null,
     });
 }
@@ -160,6 +161,7 @@ beforeEach(() => {
     contents = new Map();
     stored = new Map();
     received = [];
+    discarded = [];
     create();
 });
 
@@ -482,15 +484,77 @@ test('has the same file in upper and lower case', async () => {
     assert.ok(!('a [Hard].osu' in folder.content));
 });
 
-test('does nothing if no folder is chosen, or once it is forgotten', async () => {
+test('does nothing if no folder is chosen, or once it is told to stop', async () => {
     chosen = null;
     assert.deepEqual(await choose(), { state: 'cancelled' });
     chosen = folder;
     await choose();
     await sync();
-    await folders.forget('set');
+    await folders.stop('set');
     editor['a [Hard].osu'] = 'inside';
     assert.deepEqual(await sync(), { state: 'none' });
     assert.equal(folder.content['a [Hard].osu'], 'hard');
-    assert.equal(stored.size, 0);
+    create();
+    assert.deepEqual(await folders.open('set'), { state: 'none' });
+});
+
+test('still knows what is not part of the beatmap when choosing the same folder again', async () => {
+    folder.put('photo.jpg', 'mine');
+    await choose();
+    await sync();
+    await folders.stop('set');
+    editor['a [Hard].osu'] = 'inside';
+    folder.put('a [Easy].osu', 'outside');
+    assert.equal((await choose()).ignored, 1);
+    assert.deepEqual((await sync()).conflicts, []);
+    assert.equal(folder.content['a [Hard].osu'], 'inside');
+    assert.equal(editor['a [Easy].osu'], 'outside');
+    assert.ok(!('photo.jpg' in editor));
+});
+
+test('is not confused by names which objects have as well', async () => {
+    folder.put('constructor', 'mine');
+    editor['__proto__.png'] = 'image';
+    await choose();
+    await sync();
+    assert.deepEqual((await sync()).incoming, []);
+    assert.ok(!Object.hasOwn(editor, 'constructor'));
+});
+
+test('does not replace a file which has changed without its time or size telling', async () => {
+    await choose();
+    await sync();
+    mock.timers.tick(10000);
+    await sync();
+    folder.entriesByName.get('a [Hard].osu').text = 'your';
+    editor['a [Hard].osu'] = 'mine';
+    assert.deepEqual((await sync()).conflicts, ['a [Hard].osu']);
+    assert.equal(folder.content['a [Hard].osu'], 'your');
+});
+
+test('never replaces a backup', async () => {
+    Object.assign(editor, { 'sb/line.png': 'one', 'sb_line.png': 'two' });
+    await choose();
+    await sync();
+    delete editor['sb/line.png'];
+    delete editor['sb_line.png'];
+    await sync();
+    assert.deepEqual(folder.backups.sort(), ['one', 'two']);
+});
+
+test('frees what it has read if not everything can be', async () => {
+    await choose();
+    await sync();
+    folder.put('a [Hard].osu', 'outside');
+    folder.put('song.mp3', 'new music');
+    const song = folder.entriesByName.get('song.mp3');
+    await folders.sync('set', files(), true);
+    mock.timers.tick(5000);
+    await folders.sync('set', files(), true);
+    const count = received.length;
+    song.problem = 'NotReadableError';
+    song.getFile = async () => ({ size: 9, lastModified: song.lastModified, arrayBuffer: async () => { throw new DOMException('', 'NotReadableError'); } });
+    assert.ok((await folders.sync('set', files(), true)).isWaiting);
+    assert.equal(received.length, count + 1);
+    assert.deepEqual(discarded, ['/imported/a [Hard].osu']);
 });
