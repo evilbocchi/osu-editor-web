@@ -89,6 +89,17 @@ test('makes up for what Mino cannot do when hinai is down', async () => {
     assert.equal(requests.filter(r => r.hostname === HINAI).length, 1);
 });
 
+test('goes through pages without anything that matches, but only claims that there is nothing after the last one', async () => {
+    const easy = Array.from({ length: 50 }, (_, i) => set(i + 1, { beatmaps: [{ mode_int: 0, difficulty_rating: 2 }] }));
+    const search = { ...options, query: 'stars>9' };
+    const mino = pages => create({ [MINO]: ({ searchParams: p }) => json(pages(+p.get('offset') / 50)) }).mirrors;
+
+    const hard = set(999, { beatmaps: [{ mode_int: 0, difficulty_rating: 9.5 }] });
+    assert.deepEqual(ids(await mino(page => page < 8 ? easy : [hard]).search(search)), [999]);
+    assert.deepEqual(await mino(page => page < 8 ? easy : []).search(search), { beatmapsets: [], cursor: null });
+    await assert.rejects(mino(() => easy).search(search), /Nothing matched/);
+});
+
 test('keeps what is needed to show a result', async () => {
     const { mirrors } = create({ [HINAI]: () => json([set(1, { user: {}, creator: 'someone', description: 'long' })]) });
     const [result] = (await mirrors.search(options)).beatmapsets;
@@ -128,6 +139,14 @@ test('downloads from the other mirror if one does not have it, breaks off or ret
         assert.deepEqual(requests.map(r => r.hostname), [HINAI, MINO]);
         assert.equal(files.length, 1);
     }
+});
+
+test('downloads what arrives in tiny parts and without a known size', async () => {
+    const { mirrors, files } = create({ [HINAI]: () => new Response(new ReadableStream({ start: c => { ZIP.forEach(byte => c.enqueue(Uint8Array.of(byte))); c.close(); } })) });
+    const progress = [];
+    await mirrors.download(1, 5, false, (...values) => progress.push(values));
+    assert.deepEqual(new Uint8Array(await files[0].blob.arrayBuffer()), ZIP);
+    assert.deepEqual(progress, []);
 });
 
 test('cancels a download without trying the other mirror', async () => {

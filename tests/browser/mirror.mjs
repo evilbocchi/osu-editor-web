@@ -67,10 +67,10 @@ export async function answerAsMirrors(context, { sets = [renatus], file = defaul
         }
 
         const id = /(\d+)n?$/.exec(pathname)?.[1];
-        const set = pathname.startsWith('/api/v2/s/') ? sets.find(s => s.id === Number(id))
-            : pathname.startsWith('/api/v2/b/') ? sets.find(s => s.beatmaps.some(b => b.id === Number(id))) : undefined;
-        if (set)
-            return json(set);
+        const found = pathname.startsWith('/api/v2/s/') ? sets.find(s => s.id === Number(id))
+            : pathname.startsWith('/api/v2/b/') ? sets.flatMap(s => s.beatmaps).find(b => b.id === Number(id)) : undefined;
+        if (found)
+            return json(found);
 
         const [kind, name, type] = /\/d\/\d/.test(pathname) ? ['archive', id, 'application/x-osu-beatmap-archive']
             : pathname.includes('preview') ? ['preview', id, 'audio/mpeg']

@@ -11,6 +11,10 @@
 const HINAI = 'https://mirror.hinamizawa.ai', MINO = 'https://catboy.best';
 
 const PAGE_SIZE = 50;
+
+/** How many pages to go through for something that matches, before giving up. */
+const MOST_PAGES = 20;
+
 const RESPONSE_TIMEOUT = 20000, STALL_TIMEOUT = 30000;
 
 /** How long to prefer the other mirror for after one didn't answer, unless it says so itself. */
@@ -142,7 +146,7 @@ export class Mirrors {
             let cursor = search.cursor?.mirror === mirror ? search.cursor : null;
 
             // Pages can end up with nothing on them, which would be taken for the end.
-            for (let i = 0; i < 5; i++) {
+            for (let i = 0; i < MOST_PAGES; i++) {
                 const page = await action(cursor);
                 const beatmapsets = page.sets.filter(set => !set.nsfw || search.explicit).map(shorten);
                 if (beatmapsets.length || !page.cursor)
@@ -150,7 +154,8 @@ export class Mirrors {
                 cursor = page.cursor;
             }
 
-            return { beatmapsets: [], cursor: null };
+            // There could still be some, so don't claim that there are none.
+            throw new Error('Nothing matched in what it returned so far.');
         });
     }
 
@@ -264,7 +269,8 @@ export class Mirrors {
                         keepAlive();
                         parts.push(value);
                         received += value.length;
-                        progress(received, Math.max(total, received));
+                        if (total)
+                            progress(received, Math.max(total, received));
                     }
 
                     if (received < total)
@@ -272,9 +278,10 @@ export class Mirrors {
                     return parts;
                 }, cancellation.signal);
 
-                if (!parts.length || !isZip(parts[0]))
+                const file = new Blob(parts);
+                if (!isZip(new Uint8Array(await file.slice(0, 2).arrayBuffer())))
                     throw new Error('This is not a beatmap.');
-                return new Blob(parts);
+                return file;
             }, cancellation.signal);
 
             return this.#addFile(file, `${id}.osz`);
