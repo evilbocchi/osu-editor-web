@@ -1,0 +1,64 @@
+diff --git a/osu.Game/Overlays/BeatmapListing/BeatmapListingFilterControl.cs b/osu.Game/Overlays/BeatmapListing/BeatmapListingFilterControl.cs
+index e1f0b5944f03..5acd5667a0bc 100644
+--- a/osu.Game/Overlays/BeatmapListing/BeatmapListingFilterControl.cs
++++ b/osu.Game/Overlays/BeatmapListing/BeatmapListingFilterControl.cs
+@@ -14,6 +14,7 @@
+ using osu.Framework.Graphics.Effects;
+ using osu.Framework.Graphics.Shapes;
+ using osu.Framework.Localisation;
++using osu.Framework.Logging;
+ using osu.Framework.Threading;
+ using osu.Game.Beatmaps.Drawables.Cards;
+ using osu.Game.Configuration;
+@@ -33,6 +34,11 @@ public partial class BeatmapListingFilterControl : CompositeDrawable
+         /// </summary>
+         public Action<SearchResult> SearchFinished;
+ 
++        /// <summary>
++        /// Fired when a search could not be made.
++        /// </summary>
++        public Action SearchFailed;
++
+         /// <summary>
+         /// Fired when search criteria change.
+         /// </summary>
+@@ -182,7 +188,7 @@ protected override void LoadComplete()
+             sortControl.SortDirection.BindValueChanged(_ => queueUpdateSearch());
+ 
+             apiUser = api.LocalUser.GetBoundCopy();
+-            apiUser.BindValueChanged(_ => queueUpdateSearch());
++            apiUser.BindValueChanged(_ => queueUpdateSearch(), true);
+         }
+ 
+         public void TakeFocus() => searchControl.TakeFocus();
+@@ -214,9 +220,6 @@ private void queueUpdateSearch(bool queryTextChanged = false)
+ 
+             resetSearch();
+ 
+-            if (!api.IsLoggedIn)
+-                return;
+-
+             queryChangedDebounce = Scheduler.AddDelayed(() =>
+             {
+                 resetSearch();
+@@ -278,6 +281,20 @@ private void performRequest()
+                 SearchFinished?.Invoke(resultsReturned);
+             };
+ 
++            getSetsRequest.Failure += e =>
++            {
++                if (e is OperationCanceledException)
++                    return;
++
++                noMoreResults = true;
++                getSetsRequest = null;
++
++                if (CurrentPage == 0)
++                    SearchFailed?.Invoke();
++                else
++                    Logger.Log("None of the beatmap mirrors could be reached for more results.", level: LogLevel.Important);
++            };
++
+             api.Queue(getSetsRequest);
+         }
+ 

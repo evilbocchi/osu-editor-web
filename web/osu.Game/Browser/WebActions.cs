@@ -40,6 +40,9 @@ namespace osu.Game.Browser
         /// <summary>Lets the user choose files to import.</summary>
         public void Import() => selector?.Present();
 
+        /// <summary>Shows beatmaps which can be downloaded.</summary>
+        public void Browse() => game.SearchBeatmapSet(string.Empty);
+
         /// <summary>Opens the editor with a new beatmap.</summary>
         public void CreateBeatmap() => game.PerformFromScreen(screen =>
         {
@@ -51,6 +54,10 @@ namespace osu.Game.Browser
         {
             text.AddParagraph("Drop beatmaps (.osz) anywhere to add them, or ");
             text.AddLink("choose files", () => actions?.Import());
+            text.AddText(".");
+            text.AddParagraph(string.Empty);
+            text.AddParagraph("To find some online, ");
+            text.AddLink("browse beatmaps", () => actions?.Browse());
             text.AddText(".");
             text.AddParagraph(string.Empty);
             text.AddParagraph("To start from scratch, ");

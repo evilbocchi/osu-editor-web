@@ -1,0 +1,53 @@
+diff --git a/osu.Game/Beatmaps/Drawables/OnlineBeatmapSetCover.cs b/osu.Game/Beatmaps/Drawables/OnlineBeatmapSetCover.cs
+index fc7c14e7347b..73f950409172 100644
+--- a/osu.Game/Beatmaps/Drawables/OnlineBeatmapSetCover.cs
++++ b/osu.Game/Beatmaps/Drawables/OnlineBeatmapSetCover.cs
+@@ -7,11 +7,12 @@
+ using osu.Framework.Allocation;
+ using osu.Framework.Graphics.Sprites;
+ using osu.Framework.Graphics.Textures;
++using osu.Framework.IO.Stores;
+ 
+ namespace osu.Game.Beatmaps.Drawables
+ {
+     [LongRunningLoad]
+-    public partial class OnlineBeatmapSetCover : Sprite
++    public partial class OnlineBeatmapSetCover : Sprite, IHasOnlineContent
+     {
+         private readonly IBeatmapSetOnlineInfo set;
+         private readonly BeatmapSetCoverType type;
+@@ -24,25 +25,18 @@ public OnlineBeatmapSetCover(IBeatmapSetOnlineInfo set, BeatmapSetCoverType type
+             this.type = type;
+         }
+ 
++        public string OnlineContentUrl => type switch
++        {
++            BeatmapSetCoverType.Cover => set.Covers.Cover,
++            BeatmapSetCoverType.Card => set.Covers.Card,
++            BeatmapSetCoverType.List => set.Covers.List,
++            _ => null,
++        };
++
+         [BackgroundDependencyLoader]
+         private void load(LargeTextureStore textures)
+         {
+-            string resource = null;
+-
+-            switch (type)
+-            {
+-                case BeatmapSetCoverType.Cover:
+-                    resource = set.Covers.Cover;
+-                    break;
+-
+-                case BeatmapSetCoverType.Card:
+-                    resource = set.Covers.Card;
+-                    break;
+-
+-                case BeatmapSetCoverType.List:
+-                    resource = set.Covers.List;
+-                    break;
+-            }
++            string resource = OnlineContentUrl;
+ 
+             if (resource != null)
+                 Texture = textures.Get(resource);

@@ -1,6 +1,6 @@
-// There are no online features, so nothing should ever be requested. As these are closer to upstream's WebRequest than those of .NET
-// with the same names, it uses them to send requests. This not only avoids relying on types which aren't supported in browsers, but
-// also guarantees that anything not disabled elsewhere fails without contacting any server.
+// Mirrors are contacted by JavaScript instead, so nothing should ever be requested here. As these are closer to upstream's WebRequest than
+// those of .NET with the same names, it uses them to send requests. This not only avoids relying on types which aren't supported in
+// browsers, but also guarantees that anything not disabled elsewhere fails without contacting any server.
 
 using System;
 using System.IO;

@@ -1,0 +1,32 @@
+diff --git a/osu.Game/Audio/PreviewTrackManager.cs b/osu.Game/Audio/PreviewTrackManager.cs
+index 851dbecee547..a51cda8652ae 100644
+--- a/osu.Game/Audio/PreviewTrackManager.cs
++++ b/osu.Game/Audio/PreviewTrackManager.cs
+@@ -6,6 +6,7 @@
+ using osu.Framework.Audio.Track;
+ using osu.Framework.Bindables;
+ using osu.Framework.Graphics;
++using osu.Framework.IO.Stores;
+ using osu.Framework.Logging;
+ using osu.Game.Beatmaps;
+ using osu.Game.Online;
+@@ -89,7 +90,7 @@ public void StopAnyPlaying(IPreviewTrackOwner source)
+         protected virtual TrackManagerPreviewTrack CreatePreviewTrack(IBeatmapSetInfo beatmapSetInfo, ITrackStore trackStore) =>
+             new TrackManagerPreviewTrack(beatmapSetInfo, trackStore);
+ 
+-        public partial class TrackManagerPreviewTrack : PreviewTrack
++        public partial class TrackManagerPreviewTrack : PreviewTrack, IHasOnlineContent
+         {
+             [Resolved]
+             public IPreviewTrackOwner? Owner { get; private set; }
+@@ -111,7 +112,9 @@ protected override void LoadComplete()
+                     Logger.Log($"A {nameof(PreviewTrack)} was created without a containing {nameof(IPreviewTrackOwner)}. An owner should be added for correct behaviour.");
+             }
+ 
+-            protected override Track GetTrack() => trackManager.Get($"https://b.ppy.sh/preview/{beatmapSetInfo.OnlineID}.mp3");
++            public string OnlineContentUrl => $"https://b.ppy.sh/preview/{beatmapSetInfo.OnlineID}.mp3";
++
++            protected override Track GetTrack() => trackManager.Get(OnlineContentUrl);
+         }
+     }
+ }

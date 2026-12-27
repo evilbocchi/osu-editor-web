@@ -1,0 +1,16 @@
+diff --git a/osu.Game/Overlays/BeatmapListing/BeatmapListingSearchControl.cs b/osu.Game/Overlays/BeatmapListing/BeatmapListingSearchControl.cs
+index 72d7e0c752e7..7e2369ccff2c 100644
+--- a/osu.Game/Overlays/BeatmapListing/BeatmapListingSearchControl.cs
++++ b/osu.Game/Overlays/BeatmapListing/BeatmapListingSearchControl.cs
+@@ -145,7 +145,10 @@ public BeatmapListingSearchControl()
+                 }
+             });
+ 
+-            generalFilter.Current.Add(SearchGeneral.FeaturedArtists);
++            // Not something that mirrors can filter by.
++            foreach (var filter in new Drawable[] { generalFilter, extraFilter, ranksFilter, playedFilter })
++                filter.Hide();
++
+             categoryFilter.Current.Value = SearchCategory.Leaderboard;
+         }
+ 

@@ -1,0 +1,16 @@
+diff --git a/osu.Game/Overlays/BeatmapListing/BeatmapSearchFilterRow.cs b/osu.Game/Overlays/BeatmapListing/BeatmapSearchFilterRow.cs
+index 0b54a921f5b7..272425f899e0 100644
+--- a/osu.Game/Overlays/BeatmapListing/BeatmapSearchFilterRow.cs
++++ b/osu.Game/Overlays/BeatmapListing/BeatmapSearchFilterRow.cs
+@@ -74,7 +74,10 @@ public BeatmapSearchFilter()
+                 if (typeof(T).IsEnum)
+                 {
+                     foreach (var val in EnumExtensions.GetValuesInOrder<T>())
+-                        AddItem(val);
++                    {
++                        if (Browser.Mirrors.Supports(val))
++                            AddItem(val);
++                    }
+                 }
+             }
+ 

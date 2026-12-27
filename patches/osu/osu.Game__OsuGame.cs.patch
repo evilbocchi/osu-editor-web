@@ -1,15 +1,8 @@
 diff --git a/osu.Game/OsuGame.cs b/osu.Game/OsuGame.cs
-index 9bef35b0ae1c..5c640f90d797 100644
+index 9bef35b0ae1c..163f7a2de48e 100644
 --- a/osu.Game/OsuGame.cs
 +++ b/osu.Game/OsuGame.cs
-@@ -601,46 +601,46 @@ private void load()
-         /// Show a beatmap set as an overlay.
-         /// </summary>
-         /// <param name="setId">The set to display.</param>
--        public void ShowBeatmapSet(int setId) => waitForReady(() => beatmapSetOverlay, _ => beatmapSetOverlay.FetchAndShowBeatmapSet(setId));
-+        public void ShowBeatmapSet(int setId) => OpenUrlExternally($"/beatmapsets/{setId}");
- 
-         /// <summary>
+@@ -607,7 +607,7 @@ private void load()
          /// Show a user's profile as an overlay.
          /// </summary>
          /// <param name="user">The user to display.</param>
@@ -18,25 +11,7 @@ index 9bef35b0ae1c..5c640f90d797 100644
  
          /// <summary>
          /// Show a beatmap's set as an overlay, displaying the given beatmap.
-         /// </summary>
-         /// <param name="beatmapId">The beatmap to show.</param>
--        public void ShowBeatmap(int beatmapId) => waitForReady(() => beatmapSetOverlay, _ => beatmapSetOverlay.FetchAndShowBeatmap(beatmapId));
-+        public void ShowBeatmap(int beatmapId) => OpenUrlExternally($"/beatmaps/{beatmapId}");
- 
-         /// <summary>
-         /// Shows the beatmap listing overlay, with the given <paramref name="query"/> in the search box.
-         /// </summary>
-         /// <param name="query">The query to search for.</param>
--        public void SearchBeatmapSet(string query) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithSearch(query));
-+        public void SearchBeatmapSet(string query) => OpenUrlExternally($"/beatmapsets?q={Uri.EscapeDataString(query)}");
- 
--        public void FilterBeatmapSetGenre(SearchGenre genre) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithGenreFilter(genre));
-+        public void FilterBeatmapSetGenre(SearchGenre genre) => OpenUrlExternally($"/beatmapsets?g={(int)genre}");
- 
--        public void FilterBeatmapSetLanguage(SearchLanguage language) => waitForReady(() => beatmapListing, _ => beatmapListing.ShowWithLanguageFilter(language));
-+        public void FilterBeatmapSetLanguage(SearchLanguage language) => OpenUrlExternally($"/beatmapsets?l={(int)language}");
- 
-         /// <summary>
+@@ -629,18 +629,18 @@ private void load()
          /// Show a wiki's page as an overlay
          /// </summary>
          /// <param name="path">The wiki page to show</param>

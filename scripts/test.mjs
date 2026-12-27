@@ -20,7 +20,7 @@ const run = (command, ...args) => new Promise(resolve => {
     });
 });
 
-const node = pattern => run(process.execPath, '--test', ...globSync(pattern, { cwd: root }));
+const node = (pattern, ...options) => run(process.execPath, '--test', ...options, ...globSync(pattern, { cwd: root }));
 const results = [];
 
 if (chosen !== 'browser') {
@@ -30,6 +30,6 @@ if (chosen !== 'browser') {
 
 // Has to be on its own, as measuring time while there are other tests to compete with would be unreliable.
 if (chosen !== 'unit')
-    results.push(await node('tests/browser/*.test.mjs'));
+    results.push(await node('tests/browser/*.test.mjs', '--test-concurrency=1'));
 
 process.exit(results.every(Boolean) ? 0 : 1);

@@ -1,0 +1,53 @@
+diff --git a/osu.Game/Overlays/BeatmapSet/Buttons/HeaderDownloadButton.cs b/osu.Game/Overlays/BeatmapSet/Buttons/HeaderDownloadButton.cs
+index a1be7ceb8a2b..32c7ee499883 100644
+--- a/osu.Game/Overlays/BeatmapSet/Buttons/HeaderDownloadButton.cs
++++ b/osu.Game/Overlays/BeatmapSet/Buttons/HeaderDownloadButton.cs
+@@ -16,12 +16,10 @@
+ using osu.Game.Graphics.Containers;
+ using osu.Game.Graphics.Sprites;
+ using osu.Game.Online;
+-using osu.Game.Online.API;
+ using osu.Game.Online.API.Requests.Responses;
+ using osu.Game.Resources.Localisation.Web;
+ using osuTK;
+ using osuTK.Graphics;
+-using APIUser = osu.Game.Online.API.Requests.Responses.APIUser;
+ using CommonStrings = osu.Game.Localisation.CommonStrings;
+ 
+ namespace osu.Game.Overlays.BeatmapSet.Buttons
+@@ -34,8 +32,6 @@ public partial class HeaderDownloadButton : CompositeDrawable, IHasTooltip
+ 
+         public LocalisableString TooltipText => BeatmapsetsStrings.ShowDetailsDownloadDefault;
+ 
+-        private readonly IBindable<APIUser> localUser = new Bindable<APIUser>();
+-
+         private ShakeContainer shakeContainer;
+         private HeaderButton button;
+ 
+@@ -53,7 +49,7 @@ public HeaderDownloadButton(APIBeatmapSet beatmapSet, bool noVideo = false)
+         }
+ 
+         [BackgroundDependencyLoader]
+-        private void load(IAPIProvider api, BeatmapModelDownloader downloader)
++        private void load(BeatmapModelDownloader downloader)
+         {
+             FillFlowContainer textSprites;
+ 
+@@ -113,8 +109,6 @@ private void load(IAPIProvider api, BeatmapModelDownloader downloader)
+                 downloader.Download(beatmapSet, noVideoOverride: noVideo);
+             };
+ 
+-            localUser.BindTo(api.LocalUser);
+-            localUser.BindValueChanged(userChanged, true);
+             button.Enabled.BindValueChanged(enabledChanged, true);
+ 
+             downloadTracker.State.BindValueChanged(state =>
+@@ -167,8 +161,6 @@ private void load(IAPIProvider api, BeatmapModelDownloader downloader)
+             }, true);
+         }
+ 
+-        private void userChanged(ValueChangedEvent<APIUser> e) => button.Enabled.Value = !(e.NewValue is GuestUser);
+-
+         private void enabledChanged(ValueChangedEvent<bool> e) => this.FadeColour(e.NewValue ? Color4.White : Color4.Gray, 200, Easing.OutQuint);
+ 
+         private LocalisableString getVideoSuffixText()

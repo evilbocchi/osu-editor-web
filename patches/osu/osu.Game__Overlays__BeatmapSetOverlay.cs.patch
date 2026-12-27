@@ -1,0 +1,120 @@
+diff --git a/osu.Game/Overlays/BeatmapSetOverlay.cs b/osu.Game/Overlays/BeatmapSetOverlay.cs
+index 0f651f5f7363..2b2817c5f4a9 100644
+--- a/osu.Game/Overlays/BeatmapSetOverlay.cs
++++ b/osu.Game/Overlays/BeatmapSetOverlay.cs
+@@ -8,12 +8,11 @@
+ using osu.Framework.Bindables;
+ using osu.Framework.Graphics;
+ using osu.Framework.Graphics.Containers;
++using osu.Framework.Logging;
+ using osu.Game.Online.API;
+ using osu.Game.Online.API.Requests;
+ using osu.Game.Online.API.Requests.Responses;
+ using osu.Game.Overlays.BeatmapSet;
+-using osu.Game.Overlays.BeatmapSet.Scores;
+-using osu.Game.Overlays.Comments;
+ using osuTK;
+ using osuTK.Graphics;
+ 
+@@ -34,10 +33,9 @@ public partial class BeatmapSetOverlay : OnlineOverlay<BeatmapSetHeader>
+         private (BeatmapSetLookupType type, int id)? lastLookup;
+ 
+         public BeatmapSetOverlay()
+-            : base(OverlayColourScheme.Blue)
++            : base(OverlayColourScheme.Blue, requiresSignIn: false)
+         {
+             Info info;
+-            CommentsSection comments;
+ 
+             Child = new FillFlowContainer
+             {
+@@ -51,17 +49,11 @@ public BeatmapSetOverlay()
+                     {
+                         Beatmap = { BindTarget = Header.HeaderContent.Picker.Beatmap }
+                     },
+-                    new ScoresContainer
+-                    {
+-                        Beatmap = { BindTarget = Header.HeaderContent.Picker.Beatmap }
+-                    },
+-                    comments = new CommentsSection()
+                 }
+             };
+ 
+             Header.BeatmapSet.BindTo(beatmapSet);
+             info.BeatmapSet.BindTo(beatmapSet);
+-            comments.BeatmapSet.BindTo(beatmapSet);
+ 
+             Header.HeaderContent.Picker.Beatmap.ValueChanged += _ => ScrollFlow.ScrollToStart();
+         }
+@@ -92,8 +84,8 @@ public void FetchAndShowBeatmap(int beatmapId)
+             lastLookup = (BeatmapSetLookupType.BeatmapId, beatmapId);
+             beatmapSet.Value = null;
+ 
+-            performFetch();
+             Show();
++            Schedule(performFetch); // The set can only be shown after loading.
+         }
+ 
+         public void FetchAndShowBeatmapSet(int beatmapSetId)
+@@ -102,8 +94,8 @@ public void FetchAndShowBeatmapSet(int beatmapSetId)
+ 
+             beatmapSet.Value = null;
+ 
+-            performFetch();
+             Show();
++            Schedule(performFetch); // The set can only be shown after loading.
+         }
+ 
+         /// <summary>
+@@ -118,45 +110,22 @@ public void ShowBeatmapSet(APIBeatmapSet set)
+ 
+         private void performFetch()
+         {
+-            if (!api.IsLoggedIn)
+-                return;
+-
+             if (lastLookup == null)
+                 return;
+ 
+-            var req = new GetBeatmapSetRequest(lastLookup.Value.id, lastLookup.Value.type);
++            var req = new Browser.ShowBeatmapSetRequest(lastLookup.Value.id, lastLookup.Value.type);
+             req.Success += res =>
+             {
+                 beatmapSet.Value = res;
+                 if (lastLookup.Value.type == BeatmapSetLookupType.BeatmapId)
+                     Header.HeaderContent.Picker.Beatmap.Value = Header.BeatmapSet.Value.Beatmaps.First(b => b.OnlineID == lastLookup.Value.id);
+             };
+-            API.Queue(req);
+-        }
+-
+-        private partial class CommentsSection : BeatmapSetLayoutSection
+-        {
+-            public readonly Bindable<APIBeatmapSet> BeatmapSet = new Bindable<APIBeatmapSet>();
+-
+-            public CommentsSection()
++            req.Failure += _ =>
+             {
+-                CommentsContainer comments;
+-
+-                Add(comments = new CommentsContainer());
+-
+-                BeatmapSet.BindValueChanged(beatmapSet =>
+-                {
+-                    if (beatmapSet.NewValue?.OnlineID > 0)
+-                    {
+-                        Show();
+-                        comments.ShowComments(CommentableType.Beatmapset, beatmapSet.NewValue.OnlineID);
+-                    }
+-                    else
+-                    {
+-                        Hide();
+-                    }
+-                }, true);
+-            }
++                Hide();
++                Logger.Log("This beatmap couldn't be found on any of the mirrors.", level: LogLevel.Important);
++            };
++            API.Queue(req);
+         }
+     }
+ }

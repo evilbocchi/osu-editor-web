@@ -3,13 +3,14 @@
 [osu!lazer](https://github.com/ppy/osu)'s beatmap editor, running in a browser. It isn't a rewrite: upstream's own C# code is compiled to
 WebAssembly, so it has the same features, shortcuts and file format, including skins, all four rulesets and testing by playing.
 
-Everything happens on your own computer. Beatmaps are kept in the browser's storage and there is no account, no server and no online
-functionality.
+Everything happens on your own computer. Beatmaps are kept in the browser's storage and there is no account and no server. The only thing
+online is the beatmap listing, which gets what it shows and downloads from mirrors of osu!'s beatmaps.
 
 ## Mapping
 
 - **Adding beatmaps**: drop an `.osz` (or `.osk` for a skin) anywhere, or use _Import_. _New_ starts from scratch: open the _setup_ tab
   to choose a song.
+- **Downloading beatmaps**: open the beatmap listing with <kbd>Ctrl</kbd>+<kbd>B</kbd>, its button in the toolbar or _browse_ in the main menu.
 - **Switching**: song select is where you start, and choosing a beatmap opens it in the editor. Right click one for more, such as playing it.
 - **Saving**: <kbd>Ctrl</kbd>+<kbd>S</kbd>, as always. It's still there once you come back. The browser asks before closing the tab with unsaved changes.
 - **Taking it elsewhere**: _File → Export_ downloads an `.osz`, which can be opened by osu! on desktop.
@@ -17,8 +18,8 @@ functionality.
 Browser storage is lost when clearing site data, so export what matters to you every now and then. Private windows don't keep anything.
 
 Differences to desktop: background videos have to be MP4, MOV, FLV or AVI with a codec the browser can decode (H.264 works everywhere),
-and there's no uploading. The browser keeps some shortcuts for itself (such as
-<kbd>Ctrl</kbd>+<kbd>W</kbd>) unless in fullscreen (<kbd>F11</kbd>) using Chrome or Edge.
+and there's no uploading. The beatmap listing has no scores or comments, and only the filters and sorting which mirrors support. The browser
+keeps some shortcuts for itself (such as <kbd>Ctrl</kbd>+<kbd>W</kbd>) unless in fullscreen (<kbd>F11</kbd>) using Chrome or Edge.
 
 A recent version of Chrome, Edge, Firefox or Safari is needed, and only one tab can have it open at a time.
 
@@ -77,6 +78,7 @@ Upstream is never forked. In order of preference, what doesn't work in a browser
 | `web/osu.Framework`       | The browser as a platform: window, input, clipboard, storage, OpenGL, and running "threads" between frames                  |
 | `web/osu.Game`            | Starting in song select, and what replaces online functionality                                                             |
 | `src/OsuEditorWeb`        | Entry point and page. `js/worker.js` runs the game, `js/main.js` is what surrounds it, `js/filesystem.js` keeps files       |
+|                           | `js/mirrors.js` finds and downloads beatmaps, trying the next mirror if one doesn't answer                                  |
 | `native`                  | Decoding of audio and images, and OpenGL functions .NET can't call directly                                                 |
 | `tools/Packager`          | Takes resources out of `osu.Game.Resources` so they can be downloaded in the background, and compiles shaders ahead of time |
 | `tools/RealmWeaver`       | Does to osu!'s database models what Realm's own build step would                                                            |

@@ -1,8 +1,8 @@
 diff --git a/osu.Game/Overlays/Toolbar/Toolbar.cs b/osu.Game/Overlays/Toolbar/Toolbar.cs
-index 04a742dabfd5..10f36c2fa301 100644
+index 04a742dabfd5..37f279af7222 100644
 --- a/osu.Game/Overlays/Toolbar/Toolbar.cs
 +++ b/osu.Game/Overlays/Toolbar/Toolbar.cs
-@@ -161,13 +161,6 @@ private void load(OsuGame osuGame)
+@@ -161,13 +161,7 @@ private void load(OsuGame osuGame)
                                          AutoSizeAxes = Axes.X,
                                          Children = new Drawable[]
                                          {
@@ -10,7 +10,7 @@ index 04a742dabfd5..10f36c2fa301 100644
 -                                            new ToolbarChangelogButton(),
 -                                            new ToolbarWikiButton(),
 -                                            new ToolbarRankingsButton(),
--                                            new ToolbarBeatmapListingButton(),
+                                             new ToolbarBeatmapListingButton(),
 -                                            new ToolbarChatButton(),
 -                                            new ToolbarDashboardButton(),
                                              new ToolbarMusicButton(),

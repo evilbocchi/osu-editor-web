@@ -4,7 +4,7 @@ This is [osu!](https://github.com/ppy/osu) running in the browser, but tailored 
 for my use case. You can use the app live here: https://evilbocchi.github.io/osu-editor-web/
 
 Not in scope:
-- online features
+- online features (other than finding and downloading maps, which come from mirrors)
 - collaborative editing
 
 Implemented but not prioritized:
@@ -12,7 +12,6 @@ Implemented but not prioritized:
 - solo play
 
 Cool features that could be here:
-- downloading maps from mirrors
 - fs mounting in beatmap editor
 
 ## license stuff
