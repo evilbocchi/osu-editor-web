@@ -4,6 +4,7 @@ import { dotnet } from '../_framework/dotnet.js';
 import { FILES, ImportedFiles, PersistentFileSystem } from './filesystem.js';
 import { EventType } from './events.js';
 import { Audio, Host } from './host.js';
+import { Mirrors } from './mirrors.js';
 import { Resources } from './resources.js';
 import { AlreadyOpenError, openFiles } from './storage.js';
 import { Videos } from './video.js';
@@ -99,6 +100,7 @@ async function start({ canvas, audioPort, debug }) {
         audio: audio.imports,
         video: videos.imports,
         resources: resources.imports,
+        mirrors: new Mirrors((file, name) => importedFiles.add(file, name)).imports,
         game: {
             setUnsavedChanges: unsaved => postMessage({ type: 'unsavedChanges', unsaved }),
             ready: () => ready = true,

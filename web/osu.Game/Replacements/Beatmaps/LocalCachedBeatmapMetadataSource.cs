@@ -1,9 +1,10 @@
-// Replaces upstream's class of the same name, which downloads a database of all ranked beatmaps.
+// Replaces upstream's class of the same name, which downloads a database of all ranked beatmaps. Only knows those downloaded in-game.
 
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using osu.Framework.Platform;
+using osu.Game.Browser;
 
 namespace osu.Game.Beatmaps
 {
@@ -17,8 +18,8 @@ namespace osu.Game.Beatmaps
 
         public bool TryLookup(BeatmapInfo beatmapInfo, [NotNullWhen(true)] out OnlineBeatmapMetadata? onlineMetadata)
         {
-            onlineMetadata = null;
-            return false;
+            onlineMetadata = Mirrors.Lookup(beatmapInfo.MD5Hash);
+            return onlineMetadata != null;
         }
 
         public Task FetchCache() => Task.CompletedTask;

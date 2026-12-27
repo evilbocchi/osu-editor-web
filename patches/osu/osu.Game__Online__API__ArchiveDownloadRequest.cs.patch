@@ -1,0 +1,13 @@
+diff --git a/osu.Game/Online/API/ArchiveDownloadRequest.cs b/osu.Game/Online/API/ArchiveDownloadRequest.cs
+index ff96b39e087e..c3c9d0b5b25f 100644
+--- a/osu.Game/Online/API/ArchiveDownloadRequest.cs
++++ b/osu.Game/Online/API/ArchiveDownloadRequest.cs
+@@ -23,7 +23,7 @@ protected ArchiveDownloadRequest(TModel model)
+             Progressed += (current, total) => SetProgress((float)current / total);
+         }
+ 
+-        protected void SetProgress(float progress)
++        protected internal void SetProgress(float progress)
+         {
+             Progress = progress;
+             DownloadProgressed?.Invoke(progress);

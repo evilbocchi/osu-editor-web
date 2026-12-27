@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
+using osu.Game.Browser;
 using osu.Game.Configuration;
 using osu.Game.Localisation;
 using osu.Game.Online.API.Requests;
@@ -25,7 +26,8 @@ namespace osu.Game.Online.API
     }
 
     /// <summary>
-    /// Stands in for upstream's connection to the osu! servers. Behaves as if the user is not logged in, and never sends anything.
+    /// Stands in for upstream's connection to the osu! servers. Behaves as if the user is not logged in, and never sends them anything.
+    /// Beatmaps come from <see cref="Mirrors"/> instead, but only once the user looks for them.
     /// </summary>
     public partial class OfflineAPIAccess : Component, IAPIProvider
     {
@@ -63,18 +65,40 @@ namespace osu.Game.Online.API
         public Exception? LastLoginError => null;
         public SessionVerificationMethod? SessionVerificationMethod => null;
 
-        public void Queue(APIRequest request) => Perform(request);
+        public void Queue(APIRequest request) => _ = PerformAsync(request);
 
-        public void Perform(APIRequest request)
+        public void Perform(APIRequest request) => _ = PerformAsync(request);
+
+        public async Task PerformAsync(APIRequest request)
         {
             request.AttachAPI(this);
-            request.Fail(new OperationCanceledException("Online features are not available."));
-        }
 
-        public Task PerformAsync(APIRequest request)
-        {
-            Perform(request);
-            return Task.CompletedTask;
+            try
+            {
+                switch (request)
+                {
+                    case SearchBeatmapSetsRequest search:
+                        search.TriggerSuccess(await Mirrors.Search(search).ConfigureAwait(false));
+                        break;
+
+                    case ShowBeatmapSetRequest show:
+                        show.TriggerSuccess(await Mirrors.GetBeatmapSet(show).ConfigureAwait(false));
+                        break;
+
+                    case DownloadBeatmapSetRequest download:
+                        download.TriggerSuccess(await Mirrors.Download(download, progress => Schedule(() => download.SetProgress(progress))).ConfigureAwait(false));
+                        break;
+
+                    default:
+                        request.Fail(new OperationCanceledException("Online features are not available."));
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                // Does nothing if the request was cancelled, which is what makes it end up here.
+                request.Fail(e);
+            }
         }
 
         void IAPIProvider.Schedule(Action action) => Schedule(action);

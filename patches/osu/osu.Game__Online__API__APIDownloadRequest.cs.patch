@@ -1,0 +1,13 @@
+diff --git a/osu.Game/Online/API/APIDownloadRequest.cs b/osu.Game/Online/API/APIDownloadRequest.cs
+index f8db52139d7c..53280184216a 100644
+--- a/osu.Game/Online/API/APIDownloadRequest.cs
++++ b/osu.Game/Online/API/APIDownloadRequest.cs
+@@ -41,7 +41,7 @@ private void request_Progress(long current, long total)
+             API.Schedule(() => Progressed?.Invoke(current, total));
+         }
+ 
+-        protected void TriggerSuccess(string filename)
++        protected internal void TriggerSuccess(string filename)
+         {
+             if (this.filename != null)
+                 throw new InvalidOperationException("Attempted to trigger success more than once");

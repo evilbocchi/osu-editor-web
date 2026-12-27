@@ -1,0 +1,28 @@
+diff --git a/osu.Game/Overlays/BeatmapListing/BeatmapListingSortTabControl.cs b/osu.Game/Overlays/BeatmapListing/BeatmapListingSortTabControl.cs
+index 7f8b68fd6c6f..45423f8c4086 100644
+--- a/osu.Game/Overlays/BeatmapListing/BeatmapListingSortTabControl.cs
++++ b/osu.Game/Overlays/BeatmapListing/BeatmapListingSortTabControl.cs
+@@ -37,7 +37,6 @@ public void Reset(SearchCategory category, bool hasQuery)
+ 
+                 TabControl.AddItem(SortCriteria.Title);
+                 TabControl.AddItem(SortCriteria.Artist);
+-                TabControl.AddItem(SortCriteria.Difficulty);
+ 
+                 if (category == SearchCategory.Any || category > SearchCategory.Loved)
+                     TabControl.AddItem(SortCriteria.Updated);
+@@ -45,15 +44,11 @@ public void Reset(SearchCategory category, bool hasQuery)
+                 if (category < SearchCategory.Pending || category == SearchCategory.Mine)
+                     TabControl.AddItem(SortCriteria.Ranked);
+ 
+-                TabControl.AddItem(SortCriteria.Rating);
+                 TabControl.AddItem(SortCriteria.Plays);
+                 TabControl.AddItem(SortCriteria.Favourites);
+ 
+                 if (hasQuery)
+                     TabControl.AddItem(SortCriteria.Relevance);
+-
+-                if (category == SearchCategory.Pending)
+-                    TabControl.AddItem(SortCriteria.Nominations);
+             }
+ 
+             var nonQueryCriteria = category >= SearchCategory.Pending ? SortCriteria.Updated : SortCriteria.Ranked;

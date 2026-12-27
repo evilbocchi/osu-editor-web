@@ -1,0 +1,15 @@
+diff --git a/osu.Game/Online/API/Requests/SearchBeatmapSetsRequest.cs b/osu.Game/Online/API/Requests/SearchBeatmapSetsRequest.cs
+index c303c410ec6d..c843c8b55df0 100644
+--- a/osu.Game/Online/API/Requests/SearchBeatmapSetsRequest.cs
++++ b/osu.Game/Online/API/Requests/SearchBeatmapSetsRequest.cs
+@@ -44,6 +44,10 @@ public class SearchBeatmapSetsRequest : APIRequest<SearchBeatmapSetsResponse>
+         private readonly RulesetInfo ruleset;
+         private readonly Cursor cursor;
+ 
++        internal string Query => query;
++        internal RulesetInfo Ruleset => ruleset;
++        internal Cursor Cursor => cursor;
++
+         private string directionString => SortDirection == SortDirection.Descending ? @"desc" : @"asc";
+ 
+         public SearchBeatmapSetsRequest(

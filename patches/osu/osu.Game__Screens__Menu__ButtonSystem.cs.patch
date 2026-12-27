@@ -1,8 +1,16 @@
 diff --git a/osu.Game/Screens/Menu/ButtonSystem.cs b/osu.Game/Screens/Menu/ButtonSystem.cs
-index 8ff2e9e34df5..fc1205467527 100644
+index 8ff2e9e34df5..af42a1edd76a 100644
 --- a/osu.Game/Screens/Menu/ButtonSystem.cs
 +++ b/osu.Game/Screens/Menu/ButtonSystem.cs
-@@ -153,9 +153,6 @@ private void load(AudioManager audio, IdleTracker? idleTracker, GameHost host)
+@@ -44,6 +44,7 @@ public partial class ButtonSystem : Container, IStateful<ButtonSystemState>, IKe
+         public Action? OnEditSkin;
+         public Action<UIEvent>? OnExit;
+         public Action? OnBeatmapListing;
++        public Action? OnImport;
+         public Action? OnSolo;
+         public Action? OnSettings;
+         public Action? OnMultiplayer;
+@@ -153,9 +154,6 @@ private void load(AudioManager audio, IdleTracker? idleTracker, GameHost host)
              {
                  Padding = new MarginPadding { Left = WEDGE_WIDTH },
              });
@@ -12,7 +20,7 @@ index 8ff2e9e34df5..fc1205467527 100644
              buttonsPlay.ForEach(b => b.VisibleState = ButtonSystemState.Play);
  
              buttonsMulti.Add(new MainMenuButton(ButtonSystemStrings.Lounge, @"button-default-select", FontAwesome.Solid.Couch, new Color4(94, 63, 186, 255), onMultiplayer, Key.L, Key.M)
-@@ -175,14 +172,12 @@ private void load(AudioManager audio, IdleTracker? idleTracker, GameHost host)
+@@ -175,14 +173,14 @@ private void load(AudioManager audio, IdleTracker? idleTracker, GameHost host)
              buttonsEdit.Add(new MainMenuButton(SkinEditorStrings.SkinEditor.ToLower(), @"button-default-select", OsuIcon.SkinB, new Color4(220, 160, 0, 255), (_, _) => OnEditSkin?.Invoke(), Key.S));
              buttonsEdit.ForEach(b => b.VisibleState = ButtonSystemState.Edit);
  
@@ -23,9 +31,9 @@ index 8ff2e9e34df5..fc1205467527 100644
                  Padding = new MarginPadding { Left = WEDGE_WIDTH },
              });
              buttonsTopLevel.Add(new MainMenuButton(ButtonSystemStrings.Edit, @"button-play-select", OsuIcon.EditCircle, new Color4(238, 170, 0, 255), (_, _) => State = ButtonSystemState.Edit, Key.E));
--            buttonsTopLevel.Add(new MainMenuButton(ButtonSystemStrings.Browse, @"button-default-select", OsuIcon.Beatmap, new Color4(165, 204, 0, 255), (_, _) => OnBeatmapListing?.Invoke(), Key.B,
--                Key.D));
-+            buttonsTopLevel.Add(new MainMenuButton("import", @"button-default-select", FontAwesome.Solid.FileImport, new Color4(165, 204, 0, 255), (_, _) => OnBeatmapListing?.Invoke(), Key.I));
+             buttonsTopLevel.Add(new MainMenuButton(ButtonSystemStrings.Browse, @"button-default-select", OsuIcon.Beatmap, new Color4(165, 204, 0, 255), (_, _) => OnBeatmapListing?.Invoke(), Key.B,
+                 Key.D));
++            buttonsTopLevel.Add(new MainMenuButton("import", @"button-default-select", FontAwesome.Solid.FileImport, new Color4(0, 134, 174, 255), (_, _) => OnImport?.Invoke(), Key.I));
  
              if (host.CanExit)
                  buttonsTopLevel.Add(new MainMenuButton(ButtonSystemStrings.Exit, string.Empty, OsuIcon.CrossCircle, new Color4(238, 51, 153, 255), (_, e) => OnExit?.Invoke(e), Key.Q));

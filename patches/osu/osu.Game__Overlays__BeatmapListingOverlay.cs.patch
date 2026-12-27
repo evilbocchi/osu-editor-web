@@ -1,0 +1,46 @@
+diff --git a/osu.Game/Overlays/BeatmapListingOverlay.cs b/osu.Game/Overlays/BeatmapListingOverlay.cs
+index 1b97fb17cca8..4dd40942606c 100644
+--- a/osu.Game/Overlays/BeatmapListingOverlay.cs
++++ b/osu.Game/Overlays/BeatmapListingOverlay.cs
+@@ -47,7 +47,7 @@ public partial class BeatmapListingOverlay : OnlineOverlay<BeatmapListingHeader>
+         private BeatmapListingFilterControl filterControl => Header.FilterControl;
+ 
+         public BeatmapListingOverlay()
+-            : base(OverlayColourScheme.Blue)
++            : base(OverlayColourScheme.Blue, requiresSignIn: false)
+         {
+         }
+ 
+@@ -87,6 +87,7 @@ private void load()
+             filterControl.TypingStarted = onTypingStarted;
+             filterControl.SearchStarted = onSearchStarted;
+             filterControl.SearchFinished = onSearchFinished;
++            filterControl.SearchFailed = () => replaceResultsAreaContent(new MirrorsUnreachableDrawable());
+         }
+ 
+         protected override void LoadComplete()
+@@ -264,6 +265,24 @@ protected override void Dispose(bool isDisposing)
+             base.Dispose(isDisposing);
+         }
+ 
++        private partial class MirrorsUnreachableDrawable : CompositeDrawable
++        {
++            public MirrorsUnreachableDrawable()
++            {
++                RelativeSizeAxes = Axes.X;
++                Height = 250;
++                Alpha = 0;
++                Margin = new MarginPadding { Top = 15 };
++
++                InternalChild = new OsuSpriteText
++                {
++                    Anchor = Anchor.Centre,
++                    Origin = Anchor.Centre,
++                    Text = "None of the beatmap mirrors could be reached. Try again in a moment!",
++                };
++            }
++        }
++
+         public partial class NotFoundDrawable : CompositeDrawable
+         {
+             public NotFoundDrawable()

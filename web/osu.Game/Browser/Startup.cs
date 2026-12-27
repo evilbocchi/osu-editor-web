@@ -53,7 +53,7 @@ namespace osu.Game.Browser
             base.LoadComplete();
 
             Buttons.OnEditBeatmap = () => this.Push(new EditorSongSelect());
-            Buttons.OnBeatmapListing = () => actions.Import();
+            Buttons.OnImport = () => actions.Import();
         }
 
         protected override void LogoArriving(OsuLogo logo, bool resuming)

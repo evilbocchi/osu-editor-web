@@ -1,0 +1,13 @@
+diff --git a/osu.Game/Online/API/Requests/DownloadBeatmapSetRequest.cs b/osu.Game/Online/API/Requests/DownloadBeatmapSetRequest.cs
+index 5254dc3cf8d4..057cecb3ee9b 100644
+--- a/osu.Game/Online/API/Requests/DownloadBeatmapSetRequest.cs
++++ b/osu.Game/Online/API/Requests/DownloadBeatmapSetRequest.cs
+@@ -10,6 +10,8 @@ public class DownloadBeatmapSetRequest : ArchiveDownloadRequest<IBeatmapSetInfo>
+     {
+         private readonly bool noVideo;
+ 
++        internal bool NoVideo => noVideo;
++
+         public DownloadBeatmapSetRequest(IBeatmapSetInfo set, bool noVideo)
+             : base(set)
+         {

@@ -1,0 +1,14 @@
+diff --git a/osu.Game/Beatmaps/Drawables/Cards/Buttons/FavouriteButton.cs b/osu.Game/Beatmaps/Drawables/Cards/Buttons/FavouriteButton.cs
+index 3338a79d4f31..eb2d8d33eac1 100644
+--- a/osu.Game/Beatmaps/Drawables/Cards/Buttons/FavouriteButton.cs
++++ b/osu.Game/Beatmaps/Drawables/Cards/Buttons/FavouriteButton.cs
+@@ -44,7 +44,8 @@ protected override void LoadComplete()
+         {
+             base.LoadComplete();
+ 
+-            Action = toggleFavouriteStatus;
++            if (api.IsLoggedIn)
++                Action = toggleFavouriteStatus;
+             current.BindValueChanged(_ => updateState(), true);
+         }
+ 

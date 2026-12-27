@@ -1,8 +1,30 @@
 diff --git a/osu.Framework/Graphics/Containers/CompositeDrawable.cs b/osu.Framework/Graphics/Containers/CompositeDrawable.cs
-index ec33d1a1108f..8888cb5966b6 100644
+index ec33d1a1108f..97905d2fdaa6 100644
 --- a/osu.Framework/Graphics/Containers/CompositeDrawable.cs
 +++ b/osu.Framework/Graphics/Containers/CompositeDrawable.cs
-@@ -249,11 +249,9 @@ private void loadComponents<TLoadable>(List<TLoadable> components, IReadOnlyDepe
+@@ -27,6 +27,7 @@
+ using osu.Framework.Extensions.ExceptionExtensions;
+ using osu.Framework.Graphics.Effects;
+ using osu.Framework.Graphics.Primitives;
++using osu.Framework.IO.Stores;
+ using osu.Framework.Layout;
+ using osu.Framework.Logging;
+ using osu.Framework.Utils;
+@@ -173,7 +174,12 @@ protected internal Task LoadComponentAsync<TLoadable>([NotNull] TLoadable compon
+ 
+             var taskScheduler = loadables.Any(c => c.IsLongRunning) ? SCHEDULER_LONG_LOAD : SCHEDULER_STANDARD;
+ 
+-            return Task.Factory.StartNew(() => loadComponents(loadables, deps, true, linkedSource.Token), linkedSource.Token, TaskCreationOptions.HideScheduler, taskScheduler).ContinueWith(loaded =>
++            // Loading can't wait for a download, so has to begin after it.
++            var loadTask = OnlineContent.Prepare(loadables) is Task download
++                ? download.ContinueWith(_ => loadComponents(loadables, deps, true, linkedSource.Token), linkedSource.Token, TaskContinuationOptions.HideScheduler, taskScheduler)
++                : Task.Factory.StartNew(() => loadComponents(loadables, deps, true, linkedSource.Token), linkedSource.Token, TaskCreationOptions.HideScheduler, taskScheduler);
++
++            return loadTask.ContinueWith(loaded =>
+             {
+                 var exception = loaded.Exception?.AsSingular();
+ 
+@@ -249,11 +255,9 @@ private void loadComponents<TLoadable>(List<TLoadable> components, IReadOnlyDepe
          [BackgroundDependencyLoader(true)]
          private void load(ShaderManager shaders, CancellationToken? cancellation)
          {
@@ -17,7 +39,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
              Shader ??= shaders?.Load(VertexShaderDescriptor.TEXTURE_2, FragmentShaderDescriptor.TEXTURE);
  
-@@ -510,6 +508,8 @@ protected internal virtual bool RemoveInternal(Drawable drawable, bool disposeIm
+@@ -510,6 +514,8 @@ protected internal virtual bool RemoveInternal(Drawable drawable, bool disposeIm
                      ChildDied?.Invoke(drawable);
                  }
  
@@ -26,7 +48,7 @@ index ec33d1a1108f..8888cb5966b6 100644
                  if (drawable.LoadState >= LoadState.Ready && drawable.Parent != this)
                      throw new InvalidOperationException($@"Removed a drawable ({drawable}) whose parent was not this ({this}), but {drawable.Parent}.");
  
-@@ -560,6 +560,7 @@ protected internal virtual void ClearInternal(bool disposeChildren = true)
+@@ -560,6 +566,7 @@ protected internal virtual void ClearInternal(bool disposeChildren = true)
  
              internalChildren.Clear();
              aliveInternalChildren.Clear();
@@ -34,7 +56,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              RequestsNonPositionalInputSubTree = RequestsNonPositionalInput;
              RequestsPositionalInputSubTree = RequestsPositionalInput;
  
-@@ -607,6 +608,7 @@ protected virtual void AddInternal(Drawable drawable)
+@@ -607,6 +614,7 @@ protected virtual void AddInternal(Drawable drawable)
              }
  
              internalChildren.Add(drawable);
@@ -42,7 +64,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
              if (AutoSizeAxes != Axes.None)
                  Invalidate(Invalidation.RequiredParentSizeToFit, InvalidationSource.Child);
-@@ -657,6 +659,7 @@ protected internal void ChangeInternalChildDepth(Drawable child, float newDepth)
+@@ -657,6 +665,7 @@ protected internal void ChangeInternalChildDepth(Drawable child, float newDepth)
              if (aliveIndex >= 0) // re-add if it used to be in aliveInternalChildren
                  aliveInternalChildren.Add(child);
  
@@ -50,7 +72,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              ChildDepthChanged?.Invoke(child);
          }
  
-@@ -672,6 +675,7 @@ protected internal void SortInternal()
+@@ -672,6 +681,7 @@ protected internal void SortInternal()
  
              internalChildren.Sort();
              aliveInternalChildren.Sort();
@@ -58,7 +80,7 @@ index ec33d1a1108f..8888cb5966b6 100644
          }
  
          #endregion
-@@ -721,18 +725,35 @@ protected virtual bool UpdateChildrenLife()
+@@ -721,18 +731,35 @@ protected virtual bool UpdateChildrenLife()
          /// <returns>Whether any child's alive state has changed.</returns>
          protected virtual bool CheckChildrenLife()
          {
@@ -79,13 +101,13 @@ index ec33d1a1108f..8888cb5966b6 100644
 +                    isSettled = isSettled && child.HasSettledLife;
 +                    continue;
 +                }
-+
-+                isSettled = false;
  
 -                anyAliveChanged |= state.HasFlagFast(ChildLifeStateChange.MadeAlive) || state.HasFlagFast(ChildLifeStateChange.MadeDead);
-+                var state = checkChildLife(child);
++                isSettled = false;
  
 -                if (state.HasFlagFast(ChildLifeStateChange.Removed))
++                var state = checkChildLife(child);
++
 +                anyAliveChanged |= (state & (ChildLifeStateChange.MadeAlive | ChildLifeStateChange.MadeDead)) != 0;
 +
 +                if ((state & ChildLifeStateChange.Removed) != 0)
@@ -97,7 +119,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              FrameStatistics.Add(StatisticsCounterType.CCL, internalChildren.Count);
  
              return anyAliveChanged;
-@@ -818,6 +839,8 @@ protected void MakeChildAlive(Drawable child)
+@@ -818,6 +845,8 @@ protected void MakeChildAlive(Drawable child)
  
              aliveInternalChildren.Add(child);
              child.IsAlive = true;
@@ -106,7 +128,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
              ChildBecameAlive?.Invoke(child);
  
-@@ -842,6 +865,7 @@ protected bool MakeChildDead(Drawable child)
+@@ -842,6 +871,7 @@ protected bool MakeChildDead(Drawable child)
              {
                  aliveInternalChildren.Remove(child);
                  child.IsAlive = false;
@@ -114,7 +136,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
                  ChildDied?.Invoke(child);
              }
-@@ -910,6 +934,9 @@ internal override void UpdateClock(IFrameBasedClock clock)
+@@ -910,6 +940,9 @@ internal override void UpdateClock(IFrameBasedClock clock)
  
          public override bool UpdateSubTree()
          {
@@ -124,7 +146,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              if (!base.UpdateSubTree()) return false;
  
              // We update our children's life even if we are invisible.
-@@ -935,10 +962,7 @@ public override bool UpdateSubTree()
+@@ -935,10 +968,7 @@ public override bool UpdateSubTree()
                  }
              }
              else
@@ -136,7 +158,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
              if (schedulerAfterChildren != null)
              {
-@@ -966,6 +990,14 @@ private void updateChild(Drawable c)
+@@ -966,6 +996,14 @@ private void updateChild(Drawable c)
          /// <returns>Whether masking calculations have taken place.</returns>
          public override bool UpdateSubTreeMasking()
          {
@@ -151,7 +173,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              if (!base.UpdateSubTreeMasking())
                  return false;
  
-@@ -976,22 +1008,17 @@ public override bool UpdateSubTreeMasking()
+@@ -976,22 +1014,17 @@ public override bool UpdateSubTreeMasking()
                  return true;
  
              if (RequiresChildrenUpdate)
@@ -179,7 +201,7 @@ index ec33d1a1108f..8888cb5966b6 100644
          }
  
          /// <summary>
-@@ -1147,71 +1174,23 @@ protected set
+@@ -1147,71 +1180,23 @@ protected set
              // Custom draw nodes may provide custom drawing procedures.
              && !hasCustomDrawNode
              // Composites with local vertex batches require their own draw node.
@@ -261,7 +283,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              DrawNode node = base.GenerateDrawNodeSubtree(frame, treeIndex, forceNewDrawNode);
  
              if (!(node is ICompositeDrawNode cNode))
-@@ -1221,13 +1200,22 @@ internal override DrawNode GenerateDrawNodeSubtree(ulong frame, int treeIndex, b
+@@ -1221,13 +1206,22 @@ internal override DrawNode GenerateDrawNodeSubtree(ulong frame, int treeIndex, b
  
              if (cNode.AddChildDrawNodes)
              {
@@ -285,7 +307,7 @@ index ec33d1a1108f..8888cb5966b6 100644
              return node;
          }
  
-@@ -1276,7 +1264,10 @@ public override void ClearTransformsAfter(double time, bool propagateChildren =
+@@ -1276,7 +1270,10 @@ public override void ClearTransformsAfter(double time, bool propagateChildren =
              base.ClearTransformsAfter(time, propagateChildren, targetMember);
  
              if (AutoSizeAxes != Axes.None && AutoSizeDuration > 0)
@@ -296,7 +318,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
              if (!propagateChildren)
                  return;
-@@ -1810,7 +1801,10 @@ protected set
+@@ -1810,7 +1807,10 @@ protected set
                  if (value == Axes.None)
                      childrenSizeDependencies.Validate();
                  else
@@ -307,7 +329,7 @@ index ec33d1a1108f..8888cb5966b6 100644
  
                  OnSizingChanged();
              }
-@@ -1958,6 +1952,9 @@ private void updateAutoSize()
+@@ -1958,6 +1958,9 @@ private void updateAutoSize()
  
          private void updateChildrenSizeDependencies()
          {
