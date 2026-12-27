@@ -18,12 +18,12 @@ export class Session {
     errors = [];
     requests = new Set();
 
-    static async create({ viewport = { width: 1280, height: 720 }, ...launch } = {}) {
+    static async create({ viewport = { width: 1280, height: 720 }, args = [], ...launch } = {}) {
         const session = new Session();
         session.server = await serve();
         session.origin = `http://localhost:${session.server.address().port}`;
         session.browser = await chromium.launch({
-            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...args],
             ...launch,
         });
         session.context = await session.browser.newContext({ viewport, acceptDownloads: true });
@@ -78,6 +78,11 @@ export class Session {
         throw new Error(`Waited too long for ${condition}, with ${JSON.stringify(state)}. ${this.errors.join('\n')}`);
     }
 
+    /** Runs something where the game does. */
+    evaluateInWorker(action, argument) {
+        return this.#worker.evaluate(action, argument);
+    }
+
     async has(text) {
         return await this.#worker.evaluate(text => self.inspect.Find(text), text) !== '';
     }
@@ -121,6 +126,27 @@ export class Session {
     async chooseFile(action, ...paths) {
         const [chooser] = await Promise.all([this.page.waitForEvent('filechooser', { timeout: TIMEOUT }), action()]);
         await chooser.setFiles(paths);
+    }
+
+    /** Has the page get a real folder from the browser's folder picker, which itself can't be shown to tests. */
+    async provideFolder(path) {
+        await this.page.evaluate(() => {
+            const target = document.createElement('div');
+            target.style = 'position: fixed; inset: 0; z-index: 1000';
+            target.ondragover = event => event.preventDefault();
+            document.body.append(target);
+            self.showDirectoryPicker = new Promise(resolve => target.ondrop = event => {
+                event.preventDefault();
+                target.remove();
+                const handle = event.dataTransfer.items[0].getAsFileSystemHandle();
+                self.showDirectoryPicker = () => handle;
+                resolve();
+            });
+        });
+        const client = await this.context.newCDPSession(this.page);
+        for (const type of ['dragEnter', 'dragOver', 'drop'])
+            await client.send('Input.dispatchDragEvent', { type, x: 100, y: 100, data: { items: [], files: [path], dragOperationsMask: 1 } });
+        await this.page.waitForFunction(() => typeof self.showDirectoryPicker === 'function');
     }
 
     async drop(name, bytes) {
